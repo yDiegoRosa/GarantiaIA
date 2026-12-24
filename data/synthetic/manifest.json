@@ -1,0 +1,356 @@
+{
+  "seed": 42,
+  "n": 50,
+  "itens": [
+    {
+      "id": "proposta_001",
+      "layout": "formal",
+      "pdf": "proposta_001.pdf",
+      "gabarito": "proposta_001.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_002",
+      "layout": "resumido",
+      "pdf": "proposta_002.pdf",
+      "gabarito": "proposta_002.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_003",
+      "layout": "fora_de_ordem",
+      "pdf": "proposta_003.pdf",
+      "gabarito": "proposta_003.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_004",
+      "layout": "formal",
+      "pdf": "proposta_004.pdf",
+      "gabarito": "proposta_004.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_005",
+      "layout": "resumido",
+      "pdf": "proposta_005.pdf",
+      "gabarito": "proposta_005.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_006",
+      "layout": "fora_de_ordem",
+      "pdf": "proposta_006.pdf",
+      "gabarito": "proposta_006.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_007",
+      "layout": "formal",
+      "pdf": "proposta_007.pdf",
+      "gabarito": "proposta_007.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_008",
+      "layout": "resumido",
+      "pdf": "proposta_008.pdf",
+      "gabarito": "proposta_008.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_009",
+      "layout": "fora_de_ordem",
+      "pdf": "proposta_009.pdf",
+      "gabarito": "proposta_009.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_010",
+      "layout": "formal",
+      "pdf": "proposta_010.pdf",
+      "gabarito": "proposta_010.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_011",
+      "layout": "resumido",
+      "pdf": "proposta_011.pdf",
+      "gabarito": "proposta_011.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_012",
+      "layout": "fora_de_ordem",
+      "pdf": "proposta_012.pdf",
+      "gabarito": "proposta_012.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_013",
+      "layout": "formal",
+      "pdf": "proposta_013.pdf",
+      "gabarito": "proposta_013.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_014",
+      "layout": "resumido",
+      "pdf": "proposta_014.pdf",
+      "gabarito": "proposta_014.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_015",
+      "layout": "fora_de_ordem",
+      "pdf": "proposta_015.pdf",
+      "gabarito": "proposta_015.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_016",
+      "layout": "formal",
+      "pdf": "proposta_016.pdf",
+      "gabarito": "proposta_016.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_017",
+      "layout": "resumido",
+      "pdf": "proposta_017.pdf",
+      "gabarito": "proposta_017.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_018",
+      "layout": "fora_de_ordem",
+      "pdf": "proposta_018.pdf",
+      "gabarito": "proposta_018.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_019",
+      "layout": "formal",
+      "pdf": "proposta_019.pdf",
+      "gabarito": "proposta_019.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_020",
+      "layout": "resumido",
+      "pdf": "proposta_020.pdf",
+      "gabarito": "proposta_020.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_021",
+      "layout": "fora_de_ordem",
+      "pdf": "proposta_021.pdf",
+      "gabarito": "proposta_021.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_022",
+      "layout": "formal",
+      "pdf": "proposta_022.pdf",
+      "gabarito": "proposta_022.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_023",
+      "layout": "resumido",
+      "pdf": "proposta_023.pdf",
+      "gabarito": "proposta_023.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_024",
+      "layout": "fora_de_ordem",
+      "pdf": "proposta_024.pdf",
+      "gabarito": "proposta_024.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_025",
+      "layout": "formal",
+      "pdf": "proposta_025.pdf",
+      "gabarito": "proposta_025.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_026",
+      "layout": "resumido",
+      "pdf": "proposta_026.pdf",
+      "gabarito": "proposta_026.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_027",
+      "layout": "fora_de_ordem",
+      "pdf": "proposta_027.pdf",
+      "gabarito": "proposta_027.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_028",
+      "layout": "formal",
+      "pdf": "proposta_028.pdf",
+      "gabarito": "proposta_028.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_029",
+      "layout": "resumido",
+      "pdf": "proposta_029.pdf",
+      "gabarito": "proposta_029.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_030",
+      "layout": "fora_de_ordem",
+      "pdf": "proposta_030.pdf",
+      "gabarito": "proposta_030.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_031",
+      "layout": "formal",
+      "pdf": "proposta_031.pdf",
+      "gabarito": "proposta_031.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_032",
+      "layout": "resumido",
+      "pdf": "proposta_032.pdf",
+      "gabarito": "proposta_032.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_033",
+      "layout": "fora_de_ordem",
+      "pdf": "proposta_033.pdf",
+      "gabarito": "proposta_033.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_034",
+      "layout": "formal",
+      "pdf": "proposta_034.pdf",
+      "gabarito": "proposta_034.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_035",
+      "layout": "resumido",
+      "pdf": "proposta_035.pdf",
+      "gabarito": "proposta_035.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_036",
+      "layout": "fora_de_ordem",
+      "pdf": "proposta_036.pdf",
+      "gabarito": "proposta_036.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_037",
+      "layout": "formal",
+      "pdf": "proposta_037.pdf",
+      "gabarito": "proposta_037.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_038",
+      "layout": "resumido",
+      "pdf": "proposta_038.pdf",
+      "gabarito": "proposta_038.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_039",
+      "layout": "fora_de_ordem",
+      "pdf": "proposta_039.pdf",
+      "gabarito": "proposta_039.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_040",
+      "layout": "formal",
+      "pdf": "proposta_040.pdf",
+      "gabarito": "proposta_040.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_041",
+      "layout": "resumido",
+      "pdf": "proposta_041.pdf",
+      "gabarito": "proposta_041.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_042",
+      "layout": "fora_de_ordem",
+      "pdf": "proposta_042.pdf",
+      "gabarito": "proposta_042.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_043",
+      "layout": "formal",
+      "pdf": "proposta_043.pdf",
+      "gabarito": "proposta_043.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_044",
+      "layout": "resumido",
+      "pdf": "proposta_044.pdf",
+      "gabarito": "proposta_044.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_045",
+      "layout": "fora_de_ordem",
+      "pdf": "proposta_045.pdf",
+      "gabarito": "proposta_045.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_046",
+      "layout": "formal",
+      "pdf": "proposta_046.pdf",
+      "gabarito": "proposta_046.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_047",
+      "layout": "resumido",
+      "pdf": "proposta_047.pdf",
+      "gabarito": "proposta_047.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_048",
+      "layout": "fora_de_ordem",
+      "pdf": "proposta_048.pdf",
+      "gabarito": "proposta_048.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_049",
+      "layout": "formal",
+      "pdf": "proposta_049.pdf",
+      "gabarito": "proposta_049.json",
+      "txt": null
+    },
+    {
+      "id": "proposta_050",
+      "layout": "resumido",
+      "pdf": "proposta_050.pdf",
+      "gabarito": "proposta_050.json",
+      "txt": null
+    }
+  ]
+}
