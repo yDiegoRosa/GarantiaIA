@@ -2,6 +2,7 @@
 
 **Extração de dados de propostas de Seguro Garantia Judicial com LLMs, cotação via API e avaliação comparativa de modelos.**
 
+[![CI](https://github.com/yDiegoRosa/GarantiaIA/actions/workflows/ci.yml/badge.svg)](https://github.com/yDiegoRosa/GarantiaIA/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
 ![Status](https://img.shields.io/badge/status-em%20desenvolvimento-orange)
