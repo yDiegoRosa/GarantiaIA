@@ -9,7 +9,7 @@ import unicodedata
 from datetime import date
 from decimal import Decimal
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -161,3 +161,27 @@ class Proposta(BaseModel):
     def campos_pendentes(self) -> list[str]:
         """Lista os campos que vieram ``null`` e precisam de conferência humana."""
         return [nome for nome, valor in self if valor is None]
+
+
+class MetaExecucao(BaseModel):
+    """Rastreabilidade de uma extração. Tokens e latência somam todas as tentativas."""
+
+    provedor: str
+    modelo: str
+    prompt_versao: str
+    latencia_ms: int
+    tokens_entrada: int
+    tokens_saida: int
+    tentativas: int
+    parametros: dict[str, Any] = Field(default_factory=dict)
+
+
+class ResultadoExtracao(BaseModel):
+    """Saída do pipeline: campos validados (ou erro tratado), pendências e metadados."""
+
+    campos: Proposta | None
+    pendencias: list[str]
+    erro: str | None = None
+    tipo_erro: Literal["resposta_invalida", "falha_llm"] | None = None
+    respostas_brutas: list[str] = Field(default_factory=list)
+    meta: MetaExecucao

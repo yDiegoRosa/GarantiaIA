@@ -151,7 +151,23 @@ python scripts/generate_synthetic.py --n 50
 
 Cria as propostas em `data/synthetic/` e o gabarito de cada uma em `data/gold/`. A geração tem semente fixa para ser reproduzível.
 
-### 4. Subir a API
+### 4. Rodar a extração
+
+Por enquanto só o provedor **OpenAI** está implementado (modelo padrão: `gpt-6-luna`). Defina `OPENAI_API_KEY` e `LLM_PROVIDER=openai` no `.env`, ou passe `--provider openai`. **As chamadas são reais e cobradas.**
+
+```bash
+# um documento: imprime campos, pendências e meta (modelo, prompt, latência, tokens)
+python scripts/extract.py data/synthetic/proposta_001.pdf --provider openai
+
+# os 50 documentos (baseline)
+python scripts/extract.py --todos --provider openai
+```
+
+A rodada completa cria uma pasta em `reports/` com `resultados.jsonl` (um resultado por linha, com a resposta bruta do modelo e o gabarito) e `erros.md` (campos que divergem do gabarito, para conferência manual).
+
+Respostas que não passam na validação são repetidas até 3 vezes; se continuarem inválidas, o documento sai com `erro` preenchido e todos os campos como pendência.
+
+### 5. Subir a API
 
 ```bash
 uvicorn app.api.main:app --reload
@@ -159,17 +175,19 @@ uvicorn app.api.main:app --reload
 
 Documentação interativa em `http://localhost:8000/docs`.
 
-### 5. Subir a interface
+### 6. Subir a interface
 
 ```bash
 streamlit run ui/app.py
 ```
 
-### 6. Rodar os testes
+### 7. Rodar os testes
 
 ```bash
 pytest
 ```
+
+Os testes usam um LLM simulado e não fazem chamadas reais.
 
 ## API
 
@@ -219,8 +237,8 @@ Cada versão do prompt fica em `prompts/` e tem um registro do que mudou e do ef
 
 | Versão | Mudança | Efeito observado |
 |---|---|---|
-| v1 | Instrução básica + schema JSON | _a preencher_ |
-| v2 | Exemplos (few-shot) e regra "usar `null` se não houver o dado" | _a preencher_ |
+| v1 | Instrução básica + schema JSON + regra "usar `null` se não houver o dado" | _a preencher_ |
+| v2 | Exemplos (few-shot) | _a preencher_ |
 | v3 | Normalização de datas e valores no próprio prompt | _a preencher_ |
 
 ## Avaliação
