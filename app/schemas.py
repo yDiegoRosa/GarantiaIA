@@ -1,0 +1,163 @@
+"""Schemas Pydantic dos dados extraídos das propostas de Seguro Garantia Judicial.
+
+Todos os campos são opcionais: quando a informação não está no documento, o LLM
+deve devolver ``null`` e o campo entra na lista de pendências (nunca inventado).
+"""
+
+import re
+import unicodedata
+from datetime import date
+from decimal import Decimal
+from enum import StrEnum
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+CNPJ_MASK_RE = re.compile(r"^\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}$")
+CNJ_MASK_RE = re.compile(r"^\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}$")
+
+
+class Modalidade(StrEnum):
+    """Modalidades de Seguro Garantia Judicial suportadas."""
+
+    DEPOSITO_RECURSAL_TRABALHISTA = "deposito_recursal_trabalhista"
+    JUDICIAL_TRIBUTARIO = "judicial_tributario"
+    JUDICIAL_CIVEL = "judicial_civel"
+
+
+def _sem_acentos(texto: str) -> str:
+    normalizado = unicodedata.normalize("NFKD", texto)
+    return "".join(c for c in normalizado if not unicodedata.combining(c))
+
+
+def _somente_digitos(texto: str) -> str:
+    return re.sub(r"\D", "", texto)
+
+
+ValorMonetario = Annotated[Decimal, Field(gt=0, max_digits=15, decimal_places=2)]
+
+
+class Proposta(BaseModel):
+    """Campos extraídos de uma proposta de Seguro Garantia Judicial."""
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+        use_enum_values=False,
+    )
+
+    tomador_nome: str | None = Field(
+        default=None,
+        min_length=2,
+        max_length=200,
+        description="Razão social do tomador.",
+        examples=["Empresa Exemplo Ltda."],
+    )
+    tomador_documento: str | None = Field(
+        default=None,
+        description="CNPJ do tomador no formato 00.000.000/0000-00.",
+        examples=["00.000.000/0001-00"],
+    )
+    numero_processo: str | None = Field(
+        default=None,
+        description="Número do processo no padrão CNJ (NNNNNNN-DD.AAAA.J.TR.OOOO).",
+        examples=["0000000-00.2025.5.01.0000"],
+    )
+    modalidade: Modalidade | None = Field(
+        default=None,
+        description="Modalidade do seguro garantia judicial.",
+    )
+    valor_garantia: ValorMonetario | None = Field(
+        default=None,
+        description="Valor da garantia em reais.",
+        examples=["150000.00"],
+    )
+    vigencia_inicio: date | None = Field(
+        default=None,
+        description="Data de início da vigência (AAAA-MM-DD).",
+        examples=["2026-01-15"],
+    )
+    vigencia_meses: int | None = Field(
+        default=None,
+        ge=1,
+        le=120,
+        description="Prazo de vigência em meses.",
+        examples=[12],
+    )
+    tribunal: str | None = Field(
+        default=None,
+        min_length=2,
+        max_length=50,
+        description="Sigla do tribunal (ex.: TRT-1, TJSP, TRF-3).",
+        examples=["TRT-1"],
+    )
+
+    # ------------------------------------------------------------------
+    # Normalizações
+    # ------------------------------------------------------------------
+    @field_validator("*", mode="before")
+    @classmethod
+    def vazio_para_none(cls, value: object) -> object:
+        """Converte strings vazias (comuns em saídas de LLM) em ``None``."""
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
+    @field_validator("tomador_documento", mode="before")
+    @classmethod
+    def normalizar_cnpj(cls, value: object) -> object:
+        """Aceita CNPJ com ou sem máscara e devolve sempre mascarado."""
+        if not isinstance(value, str):
+            return value
+        valor = value.strip()
+        digitos = _somente_digitos(valor)
+        if len(digitos) != 14 or not (valor.isdigit() or CNPJ_MASK_RE.match(valor)):
+            raise ValueError("CNPJ deve ter o formato 00.000.000/0000-00")
+        return f"{digitos[:2]}.{digitos[2:5]}.{digitos[5:8]}/{digitos[8:12]}-{digitos[12:]}"
+
+    @field_validator("numero_processo", mode="before")
+    @classmethod
+    def normalizar_processo(cls, value: object) -> object:
+        """Aceita número CNJ com ou sem máscara e devolve sempre mascarado."""
+        if not isinstance(value, str):
+            return value
+        valor = value.strip()
+        digitos = _somente_digitos(valor)
+        if len(digitos) != 20 or not (valor.isdigit() or CNJ_MASK_RE.match(valor)):
+            raise ValueError(
+                "Número do processo deve seguir o padrão CNJ NNNNNNN-DD.AAAA.J.TR.OOOO"
+            )
+        return (
+            f"{digitos[:7]}-{digitos[7:9]}.{digitos[9:13]}."
+            f"{digitos[13]}.{digitos[14:16]}.{digitos[16:]}"
+        )
+
+    @field_validator("modalidade", mode="before")
+    @classmethod
+    def normalizar_modalidade(cls, value: object) -> object:
+        """Aceita variações como 'Depósito Recursal Trabalhista' ou 'judicial-cível'."""
+        if not isinstance(value, str):
+            return value
+        chave = _sem_acentos(value).strip().lower()
+        return re.sub(r"[\s\-]+", "_", chave)
+
+    @field_validator("valor_garantia", mode="before")
+    @classmethod
+    def rejeitar_bool(cls, value: object) -> object:
+        """Evita que ``True``/``False`` sejam aceitos como 1/0."""
+        if isinstance(value, bool):
+            raise ValueError("valor_garantia deve ser numérico")
+        return value
+
+    @field_validator("tribunal")
+    @classmethod
+    def normalizar_tribunal(cls, value: str | None) -> str | None:
+        """Padroniza a sigla do tribunal em maiúsculas."""
+        return value.upper() if value else value
+
+    # ------------------------------------------------------------------
+    # Utilidades
+    # ------------------------------------------------------------------
+    def campos_pendentes(self) -> list[str]:
+        """Lista os campos que vieram ``null`` e precisam de conferência humana."""
+        return [nome for nome, valor in self if valor is None]
