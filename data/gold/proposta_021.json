@@ -4,7 +4,7 @@
   "numero_processo": "3348277-91.2021.5.16.7542",
   "modalidade": "deposito_recursal_trabalhista",
   "valor_garantia": "30987.64",
-  "vigencia_inicio": "2025-03-25",
-  "vigencia_meses": 48,
+  "vigencia_inicio": null,
+  "vigencia_meses": null,
   "tribunal": "TRT-16"
 }

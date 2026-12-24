@@ -1,10 +1,10 @@
 {
   "tomador_nome": "Machado Pastor Ltda.",
   "tomador_documento": "80.863.193/0001-43",
-  "numero_processo": "4437924-45.2024.4.03.0712",
+  "numero_processo": null,
   "modalidade": "judicial_tributario",
   "valor_garantia": "569242.10",
   "vigencia_inicio": "2025-03-14",
   "vigencia_meses": 48,
-  "tribunal": "TRF-3"
+  "tribunal": null
 }

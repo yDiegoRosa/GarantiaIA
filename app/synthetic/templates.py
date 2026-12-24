@@ -1,9 +1,9 @@
 """Layouts de texto das propostas sintéticas.
 
-Cada layout recebe uma ``Proposta`` completa e ``DadosComplementares`` (informações
-realistas que não fazem parte do gabarito, como corretora, número da proposta e data
-de emissão, e que servem de "distratores" para o LLM) e devolve um ``Documento``
-neutro, que pode ser renderizado em PDF (``app.synthetic.pdf``) ou em texto puro.
+Cada layout recebe uma ``Proposta`` (completa ou com campos ``None``) e
+``DadosComplementares`` (informações realistas que não fazem parte do gabarito,
+como corretora, número da proposta e data de emissão, servindo de distratores)
+e devolve um ``Documento`` neutro para renderização em PDF ou texto puro.
 
 Layouts disponíveis:
 
@@ -11,19 +11,33 @@ Layouts disponíveis:
 - ``resumido``: ficha em tabela, rótulos curtos e datas numéricas.
 - ``fora_de_ordem``: e-mail/ficha com campos embaralhados, rótulos alternativos,
   CNPJ sem máscara, valor sem separador de milhar e vigência informada por
-  datas de início e fim (o prazo em meses precisa ser deduzido).
+  datas de início e fim (o prazo em meses precisa ser deduzido quando ambas existem).
 """
 
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Literal, NamedTuple
+from typing import Literal
 
 from dateutil.relativedelta import relativedelta
 from faker import Faker
 
 from app.schemas import Modalidade, Proposta
+from app.synthetic.generator import DATA_FINAL_PADRAO, DATA_INICIAL_PADRAO
+from app.synthetic.variacoes import (
+    CARIMBOS_RUIDO,
+    MODALIDADE_RUIDO,
+    EstiloCampos,
+    abreviar_texto,
+    formatar_cnpj_variado,
+    formatar_data_variada,
+    formatar_moeda_variada,
+    formatar_prazo_variado,
+    formatar_processo_variado,
+    formatar_tribunal_variado,
+    inserir_quebra_de_linha,
+)
 
 # ----------------------------------------------------------------------
 # Modelo neutro de documento
@@ -86,18 +100,6 @@ class Documento:
 # ----------------------------------------------------------------------
 # Formatação pt-BR
 # ----------------------------------------------------------------------
-MESES = (
-    "janeiro", "fevereiro", "março", "abril", "maio", "junho",
-    "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
-)  # fmt: skip
-MESES_POR_EXTENSO = {
-    12: "doze",
-    24: "vinte e quatro",
-    36: "trinta e seis",
-    48: "quarenta e oito",
-    60: "sessenta",
-}
-
 ESTADOS = {
     "AC": "do Acre", "AL": "de Alagoas", "AP": "do Amapá", "AM": "do Amazonas",
     "BA": "da Bahia", "CE": "do Ceará", "ES": "do Espírito Santo", "GO": "de Goiás",
@@ -112,18 +114,15 @@ ESTADOS = {
 
 def formatar_moeda(valor: Decimal, separador_milhar: bool = True) -> str:
     """``Decimal("1366552.77")`` -> ``"R$ 1.366.552,77"``."""
-    texto = f"{valor:,.2f}" if separador_milhar else f"{valor:.2f}"
-    texto = texto.replace(",", "_").replace(".", ",").replace("_", ".")
-    return f"R$ {texto}"
+    return formatar_moeda_variada(valor, "padrao" if separador_milhar else "sem_milhar")
 
 
 def formatar_data(data: date) -> str:
-    return data.strftime("%d/%m/%Y")
+    return formatar_data_variada(data, "barra")
 
 
 def formatar_data_extenso(data: date) -> str:
-    dia = "1º" if data.day == 1 else str(data.day)
-    return f"{dia} de {MESES[data.month - 1]} de {data.year}"
+    return formatar_data_variada(data, "extenso")
 
 
 def calcular_fim_vigencia(inicio: date, meses: int) -> date:
@@ -166,28 +165,35 @@ ROTULO_ALTERNATIVO_MODALIDADE = {
     Modalidade.JUDICIAL_CIVEL: "garantia judicial em ação cível",
 }
 
+ESTILO_PADRAO_FORMAL = EstiloCampos(
+    moeda="padrao",
+    data="extenso",
+    prazo="meses_extenso",
+    cnpj="mascarado",
+    processo="mascarado",
+    tribunal="completo_com_sigla",
+)
+ESTILO_PADRAO_RESUMIDO = EstiloCampos(
+    moeda="padrao",
+    data="barra",
+    prazo="meses",
+    cnpj="mascarado",
+    processo="mascarado",
+    tribunal="sigla",
+)
+ESTILO_PADRAO_FORA_DE_ORDEM = EstiloCampos(
+    moeda="sem_milhar",
+    data="barra",
+    prazo="meses",
+    cnpj="digitos",
+    processo="mascarado",
+    tribunal="sigla",
+)
+
 
 # ----------------------------------------------------------------------
-# Dados de entrada dos layouts
+# Dados complementares (distratores fora do gabarito)
 # ----------------------------------------------------------------------
-class _Campos(NamedTuple):
-    tomador_nome: str
-    tomador_documento: str
-    numero_processo: str
-    modalidade: Modalidade
-    valor_garantia: Decimal
-    vigencia_inicio: date
-    vigencia_meses: int
-    tribunal: str
-
-
-def _campos(proposta: Proposta) -> _Campos:
-    pendentes = proposta.campos_pendentes()
-    if pendentes:
-        raise ValueError(f"Os layouts exigem proposta completa; faltam: {', '.join(pendentes)}")
-    return _Campos(**proposta.model_dump())
-
-
 @dataclass(frozen=True)
 class DadosComplementares:
     """Informações realistas do documento que não fazem parte do gabarito."""
@@ -204,10 +210,14 @@ class DadosComplementares:
     telefone: str
 
 
-def _segurado(fake: Faker, modalidade: Modalidade, tribunal: str) -> str:
+def _segurado(fake: Faker, modalidade: Modalidade | None, tribunal: str | None) -> str:
+    if modalidade is None:
+        return "Parte credora indicada nos autos"
     if modalidade is Modalidade.DEPOSITO_RECURSAL_TRABALHISTA:
         return fake.name()
     if modalidade is Modalidade.JUDICIAL_TRIBUTARIO:
+        if tribunal is None:
+            return "Fazenda Pública competente"
         if tribunal.startswith("TRF-"):
             return "União Federal (Fazenda Nacional)"
         if tribunal == "TJDFT":
@@ -216,9 +226,11 @@ def _segurado(fake: Faker, modalidade: Modalidade, tribunal: str) -> str:
     return fake.company()
 
 
-def _juizo(fake: Faker, modalidade: Modalidade, tribunal: str) -> str:
+def _juizo(fake: Faker, modalidade: Modalidade | None, tribunal: str | None) -> str:
     vara = f"{fake.random_int(1, 20)}ª Vara"
     cidade = fake.city()
+    if modalidade is None or tribunal is None:
+        return "Juízo competente da comarca"
     if tribunal.startswith("TRT-"):
         return f"{vara} do Trabalho de {cidade}"
     if tribunal.startswith("TRF-"):
@@ -229,15 +241,17 @@ def _juizo(fake: Faker, modalidade: Modalidade, tribunal: str) -> str:
 
 
 def gerar_complementares(fake: Faker, proposta: Proposta) -> DadosComplementares:
-    """Gera os dados complementares de forma determinística a partir do ``fake`` semeado."""
-    campos = _campos(proposta)
-    data_emissao = campos.vigencia_inicio - timedelta(days=fake.random_int(1, 20))
+    """Gera dados complementares determinísticos sem vazar campos ausentes do gabarito."""
+    base_emissao = proposta.vigencia_inicio or fake.date_between_dates(
+        DATA_INICIAL_PADRAO, DATA_FINAL_PADRAO
+    )
+    data_emissao = base_emissao - timedelta(days=fake.random_int(1, 20))
     return DadosComplementares(
         numero_proposta=f"PRP-{data_emissao.year}-{fake.random_int(1, 999_999):06d}",
         data_emissao=data_emissao,
         cidade_emissao=fake.city(),
-        juizo=_juizo(fake, campos.modalidade, campos.tribunal),
-        segurado=_segurado(fake, campos.modalidade, campos.tribunal),
+        juizo=_juizo(fake, proposta.modalidade, proposta.tribunal),
+        segurado=_segurado(fake, proposta.modalidade, proposta.tribunal),
         corretora_nome=f"{fake.last_name()} Corretora de Seguros Ltda.",
         corretora_cnpj=fake.cnpj(),
         responsavel=fake.name(),
@@ -246,49 +260,169 @@ def gerar_complementares(fake: Faker, proposta: Proposta) -> DadosComplementares
     )
 
 
+def aplicar_ruido_documento(documento: Documento, proposta: Proposta, fake: Faker) -> Documento:
+    """Aplica abreviações e quebras de linha artificiais simulando OCR/sistemas legados."""
+    proteger = tuple(v for v in (proposta.tomador_nome,) if v)
+    novos_blocos: list[Bloco] = [
+        Paragrafo(fake.random_element(CARIMBOS_RUIDO), "esquerda"),
+    ]
+    for bloco in documento.blocos:
+        match bloco:
+            case Paragrafo(texto=texto, alinhamento=alinhamento):
+                abreviado = abreviar_texto(texto, proteger=proteger)
+                quebrado = inserir_quebra_de_linha(abreviado, fake)
+                novos_blocos.append(Paragrafo(quebrado, alinhamento))
+            case Secao(texto=texto):
+                novos_blocos.append(Secao(abreviar_texto(texto, proteger=proteger)))
+            case Tabela(linhas=linhas, grade=grade):
+                novas_linhas = tuple(
+                    (
+                        abreviar_texto(rotulo, proteger=proteger),
+                        abreviar_texto(valor, proteger=proteger),
+                    )
+                    for rotulo, valor in linhas
+                )
+                novos_blocos.append(Tabela(novas_linhas, grade=grade))
+            case _:
+                novos_blocos.append(bloco)
+    return Documento(
+        layout=documento.layout,
+        titulo=documento.titulo,
+        fonte=documento.fonte,
+        blocos=tuple(novos_blocos),
+    )
+
+
+def _tribunal_texto(sigla: str, estilo: EstiloCampos) -> str:
+    return formatar_tribunal_variado(sigla, descrever_tribunal(sigla), estilo.tribunal)
+
+
 # ----------------------------------------------------------------------
 # Layouts
 # ----------------------------------------------------------------------
-Layout = Callable[[Proposta, DadosComplementares, Faker], Documento]
+Layout = Callable[..., Documento]
 
 
-def layout_formal(proposta: Proposta, extra: DadosComplementares, fake: Faker) -> Documento:
-    c = _campos(proposta)
-    meses_extenso = MESES_POR_EXTENSO.get(c.vigencia_meses)
-    prazo = f"{c.vigencia_meses} meses"
-    if meses_extenso:
-        prazo = f"{c.vigencia_meses} ({meses_extenso}) meses"
+def layout_formal(
+    proposta: Proposta,
+    extra: DadosComplementares,
+    fake: Faker,
+    estilo: EstiloCampos | None = None,
+) -> Documento:
+    e = estilo or ESTILO_PADRAO_FORMAL
+
+    # 1. Tomadora
+    corretora_trecho = (
+        f"por intermédio de sua corretora {extra.corretora_nome}, inscrita no CNPJ sob o nº "
+        f"{extra.corretora_cnpj}, vem apresentar proposta de contratação de seguro garantia "
+        "nos termos a seguir."
+    )
+    if proposta.tomador_nome and proposta.tomador_documento:
+        cnpj_txt = formatar_cnpj_variado(proposta.tomador_documento, e.cnpj)
+        texto_tomadora = (
+            f"{proposta.tomador_nome}, pessoa jurídica de direito privado, inscrita no CNPJ "
+            f"sob o nº {cnpj_txt}, doravante denominada TOMADORA, {corretora_trecho}"
+        )
+    elif proposta.tomador_nome:
+        texto_tomadora = (
+            f"{proposta.tomador_nome}, pessoa jurídica de direito privado (CNPJ pendente de "
+            f"confirmação cadastral), doravante denominada TOMADORA, {corretora_trecho}"
+        )
+    elif proposta.tomador_documento:
+        cnpj_txt = formatar_cnpj_variado(proposta.tomador_documento, e.cnpj)
+        texto_tomadora = (
+            f"Proponente pessoa jurídica inscrita no CNPJ sob o nº {cnpj_txt} (razão social "
+            f"em atualização cadastral), doravante denominada TOMADORA, {corretora_trecho}"
+        )
+    else:
+        texto_tomadora = f"Proponente pessoa jurídica com cadastro pendente, {corretora_trecho}"
+
+    # 2. Objeto
+    if proposta.modalidade:
+        nome_mod = (
+            MODALIDADE_RUIDO[proposta.modalidade]
+            if e.ruido
+            else NOME_MODALIDADE[proposta.modalidade]
+        )
+        trecho_mod = (
+            f"O presente seguro, na modalidade {nome_mod}, tem por objeto "
+            f"garantir {OBJETO_MODALIDADE[proposta.modalidade]}"
+        )
+    else:
+        trecho_mod = (
+            "O presente seguro tem por objeto prestar garantia em demanda judicial "
+            "(modalidade pendente de enquadramento)"
+        )
+
+    if proposta.numero_processo:
+        proc_txt = formatar_processo_variado(proposta.numero_processo, e.processo)
+        trecho_proc = f"nos autos do processo nº {proc_txt}"
+    else:
+        trecho_proc = "em medida judicial ainda sem numeração de processo atribuída"
+
+    if proposta.tribunal:
+        trecho_trib = (
+            f"em trâmite perante a {extra.juizo}, vinculada ao "
+            f"{_tribunal_texto(proposta.tribunal, e)}"
+        )
+    else:
+        trecho_trib = f"perante o {extra.juizo} (órgão julgador pendente de distribuição)"
+
+    texto_objeto = (
+        f"{trecho_mod}, {trecho_proc}, {trecho_trib}, figurando como segurado(a) {extra.segurado}."
+    )
+
+    # 3. Importância segurada
+    if proposta.valor_garantia is not None:
+        valor_txt = formatar_moeda_variada(proposta.valor_garantia, e.moeda)
+        texto_valor = (
+            f"A importância segurada pretendida corresponde a {valor_txt}, "
+            "conforme valor fixado nos autos."
+        )
+    else:
+        texto_valor = (
+            "A importância segurada encontra-se pendente de apuração contábil nos autos, "
+            "devendo ser informada antes da emissão definitiva."
+        )
+
+    # 4. Vigência
+    if proposta.vigencia_inicio and proposta.vigencia_meses:
+        prazo_txt = formatar_prazo_variado(proposta.vigencia_meses, e.prazo)
+        inicio_txt = formatar_data_variada(proposta.vigencia_inicio, e.data)
+        texto_vigencia = (
+            f"A apólice vigorará pelo prazo de {prazo_txt}, com início em {inicio_txt}."
+        )
+    elif proposta.vigencia_inicio:
+        inicio_txt = formatar_data_variada(proposta.vigencia_inicio, e.data)
+        texto_vigencia = (
+            f"A apólice terá início em {inicio_txt}, permanecendo vigente até ulterior "
+            "deliberação judicial, sem prazo determinado."
+        )
+    elif proposta.vigencia_meses:
+        prazo_txt = formatar_prazo_variado(proposta.vigencia_meses, e.prazo)
+        texto_vigencia = (
+            f"A apólice vigorará pelo prazo de {prazo_txt}, com data de início pendente "
+            "de homologação."
+        )
+    else:
+        texto_vigencia = (
+            "O início e o prazo de vigência serão definidos após despacho de admissibilidade."
+        )
+
+    assinante = proposta.tomador_nome or "Proponente (Tomadora)"
     titulo = "PROPOSTA DE SEGURO GARANTIA JUDICIAL"
     blocos: tuple[Bloco, ...] = (
         Titulo(titulo),
         Paragrafo(f"Proposta nº {extra.numero_proposta}", "centro"),
         Espaco(),
         Secao("1. DA TOMADORA"),
-        Paragrafo(
-            f"{c.tomador_nome}, pessoa jurídica de direito privado, inscrita no CNPJ sob o "
-            f"nº {c.tomador_documento}, doravante denominada TOMADORA, por intermédio de sua "
-            f"corretora {extra.corretora_nome}, inscrita no CNPJ sob o nº "
-            f"{extra.corretora_cnpj}, vem apresentar proposta de contratação de seguro "
-            "garantia nos termos a seguir."
-        ),
+        Paragrafo(texto_tomadora),
         Secao("2. DO OBJETO"),
-        Paragrafo(
-            f"O presente seguro, na modalidade {NOME_MODALIDADE[c.modalidade]}, tem por objeto "
-            f"garantir {OBJETO_MODALIDADE[c.modalidade]}, nos autos do processo nº "
-            f"{c.numero_processo}, em trâmite perante a {extra.juizo}, vinculada ao "
-            f"{descrever_tribunal(c.tribunal)} ({c.tribunal}), figurando como segurado(a) "
-            f"{extra.segurado}."
-        ),
+        Paragrafo(texto_objeto),
         Secao("3. DA IMPORTÂNCIA SEGURADA"),
-        Paragrafo(
-            "A importância segurada pretendida corresponde a "
-            f"{formatar_moeda(c.valor_garantia)}, conforme valor fixado nos autos."
-        ),
+        Paragrafo(texto_valor),
         Secao("4. DA VIGÊNCIA"),
-        Paragrafo(
-            f"A apólice vigorará pelo prazo de {prazo}, com início em "
-            f"{formatar_data_extenso(c.vigencia_inicio)}."
-        ),
+        Paragrafo(texto_vigencia),
         Secao("5. DAS DECLARAÇÕES"),
         Paragrafo(
             "A TOMADORA declara, sob as penas da lei, que as informações acima são verdadeiras "
@@ -300,28 +434,90 @@ def layout_formal(proposta: Proposta, extra: DadosComplementares, fake: Faker) -
         ),
         Espaco(30),
         Paragrafo("_" * 45, "centro"),
-        Paragrafo(c.tomador_nome, "centro"),
+        Paragrafo(assinante, "centro"),
         Paragrafo("Representante legal", "centro"),
     )
-    return Documento(layout="formal", titulo=titulo, fonte="serifa", blocos=blocos)
+    doc = Documento(layout="formal", titulo=titulo, fonte="serifa", blocos=blocos)
+    return aplicar_ruido_documento(doc, proposta, fake) if e.ruido else doc
 
 
-def layout_resumido(proposta: Proposta, extra: DadosComplementares, fake: Faker) -> Documento:
-    c = _campos(proposta)
+def layout_resumido(
+    proposta: Proposta,
+    extra: DadosComplementares,
+    fake: Faker,
+    estilo: EstiloCampos | None = None,
+) -> Documento:
+    e = estilo or ESTILO_PADRAO_RESUMIDO
     titulo = "Solicitação de Cotação - Seguro Garantia Judicial"
-    linhas = (
-        ("Tomador", c.tomador_nome),
-        ("CNPJ", c.tomador_documento),
-        ("Modalidade", ROTULO_CURTO_MODALIDADE[c.modalidade]),
-        ("Processo", c.numero_processo),
-        ("Tribunal", c.tribunal),
-        ("Importância segurada", formatar_moeda(c.valor_garantia)),
-        ("Início da vigência", formatar_data(c.vigencia_inicio)),
-        ("Prazo", f"{c.vigencia_meses} meses"),
-        ("Segurado", extra.segurado),
-        ("Corretora", extra.corretora_nome),
-        ("Contato", f"{extra.responsavel} - {extra.telefone}"),
+    marcadores_ausente = ("Não informado", "A confirmar", "—")
+
+    def _adicionar(destino: list[tuple[str, str]], rotulo: str, valor: str | None) -> None:
+        if valor is not None:
+            destino.append((rotulo, valor))
+        elif fake.random_int(0, 1) == 1:
+            destino.append((rotulo, fake.random_element(marcadores_ausente)))
+
+    linhas: list[tuple[str, str]] = []
+    _adicionar(linhas, "Tomador", proposta.tomador_nome)
+    _adicionar(
+        linhas,
+        "CNPJ",
+        formatar_cnpj_variado(proposta.tomador_documento, e.cnpj)
+        if proposta.tomador_documento
+        else None,
     )
+    _adicionar(
+        linhas,
+        "Modalidade",
+        (
+            MODALIDADE_RUIDO[proposta.modalidade]
+            if e.ruido
+            else ROTULO_CURTO_MODALIDADE[proposta.modalidade]
+        )
+        if proposta.modalidade
+        else None,
+    )
+    _adicionar(
+        linhas,
+        "Processo",
+        formatar_processo_variado(proposta.numero_processo, e.processo)
+        if proposta.numero_processo
+        else None,
+    )
+    _adicionar(
+        linhas,
+        "Tribunal",
+        _tribunal_texto(proposta.tribunal, e) if proposta.tribunal else None,
+    )
+    _adicionar(
+        linhas,
+        "Importância segurada",
+        formatar_moeda_variada(proposta.valor_garantia, e.moeda)
+        if proposta.valor_garantia is not None
+        else None,
+    )
+    _adicionar(
+        linhas,
+        "Início da vigência",
+        formatar_data_variada(proposta.vigencia_inicio, e.data)
+        if proposta.vigencia_inicio
+        else None,
+    )
+    _adicionar(
+        linhas,
+        "Prazo",
+        formatar_prazo_variado(proposta.vigencia_meses, e.prazo)
+        if proposta.vigencia_meses
+        else None,
+    )
+    linhas.extend(
+        [
+            ("Segurado", extra.segurado),
+            ("Corretora", f"{extra.corretora_nome} (CNPJ {extra.corretora_cnpj})"),
+            ("Contato", f"{extra.responsavel} - {extra.telefone}"),
+        ]
+    )
+
     blocos: tuple[Bloco, ...] = (
         Titulo(titulo),
         Paragrafo(
@@ -329,38 +525,95 @@ def layout_resumido(proposta: Proposta, extra: DadosComplementares, fake: Faker)
             "centro",
         ),
         Espaco(),
-        Tabela(linhas, grade=True),
+        Tabela(tuple(linhas), grade=True),
         Espaco(),
         Paragrafo("Documento gerado automaticamente para fins de cotação.", "esquerda"),
     )
-    return Documento(layout="resumido", titulo=titulo, fonte="sem_serifa", blocos=blocos)
+    doc = Documento(layout="resumido", titulo=titulo, fonte="sem_serifa", blocos=blocos)
+    return aplicar_ruido_documento(doc, proposta, fake) if e.ruido else doc
 
 
-def layout_fora_de_ordem(proposta: Proposta, extra: DadosComplementares, fake: Faker) -> Documento:
-    c = _campos(proposta)
+def layout_fora_de_ordem(
+    proposta: Proposta,
+    extra: DadosComplementares,
+    fake: Faker,
+    estilo: EstiloCampos | None = None,
+) -> Documento:
+    e = estilo or ESTILO_PADRAO_FORA_DE_ORDEM
     titulo = "Ficha de Solicitação de Garantia"
-    fim = calcular_fim_vigencia(c.vigencia_inicio, c.vigencia_meses)
-    campos_embaralhados = [
-        ("Fim da vigência", formatar_data(fim)),
-        ("Documento do tomador (CNPJ)", "".join(ch for ch in c.tomador_documento if ch.isdigit())),
-        ("Tipo de garantia", ROTULO_ALTERNATIVO_MODALIDADE[c.modalidade]),
+
+    campos_embaralhados: list[tuple[str, str]] = [
         ("Segurado / beneficiário", extra.segurado),
-        ("Início da vigência", formatar_data(c.vigencia_inicio)),
-        ("Razão social", c.tomador_nome),
         ("Corretora", f"{extra.corretora_nome} (CNPJ {extra.corretora_cnpj})"),
         ("Data de emissão", formatar_data(extra.data_emissao)),
         ("Juízo", extra.juizo),
     ]
+
+    if proposta.tomador_nome:
+        campos_embaralhados.append(("Razão social", proposta.tomador_nome))
+    if proposta.tomador_documento:
+        campos_embaralhados.append(
+            (
+                "Documento do tomador (CNPJ)",
+                formatar_cnpj_variado(proposta.tomador_documento, e.cnpj),
+            )
+        )
+    if proposta.modalidade:
+        rotulo_mod = (
+            MODALIDADE_RUIDO[proposta.modalidade]
+            if e.ruido
+            else ROTULO_ALTERNATIVO_MODALIDADE[proposta.modalidade]
+        )
+        campos_embaralhados.append(("Tipo de garantia", rotulo_mod))
+
+    if proposta.vigencia_inicio and proposta.vigencia_meses:
+        fim = calcular_fim_vigencia(proposta.vigencia_inicio, proposta.vigencia_meses)
+        campos_embaralhados.append(
+            ("Início da vigência", formatar_data_variada(proposta.vigencia_inicio, e.data))
+        )
+        campos_embaralhados.append(("Fim da vigência", formatar_data_variada(fim, e.data)))
+    elif proposta.vigencia_inicio:
+        campos_embaralhados.append(
+            ("Início da vigência", formatar_data_variada(proposta.vigencia_inicio, e.data))
+        )
+        campos_embaralhados.append(("Fim da vigência", "em aberto"))
+    elif proposta.vigencia_meses:
+        campos_embaralhados.append(
+            ("Prazo de vigência", formatar_prazo_variado(proposta.vigencia_meses, e.prazo))
+        )
+        campos_embaralhados.append(("Início da vigência", "a definir"))
+
     fake.random.shuffle(campos_embaralhados)
+
+    if proposta.numero_processo:
+        assunto = (
+            f"Assunto: garantia p/ processo "
+            f"{formatar_processo_variado(proposta.numero_processo, e.processo)}"
+        )
+        ref_proc = "para o processo acima"
+    else:
+        assunto = f"Assunto: cotação preliminar de garantia ({extra.numero_proposta})"
+        ref_proc = "para medida judicial ainda não distribuída"
+
+    trecho_valor = (
+        f"no valor de {formatar_moeda_variada(proposta.valor_garantia, e.moeda)}"
+        if proposta.valor_garantia is not None
+        else "com importância segurada ainda em apuração"
+    )
+    trecho_trib = (
+        f"que tramita no {_tribunal_texto(proposta.tribunal, e)}"
+        if proposta.tribunal
+        else "com órgão julgador pendente de definição"
+    )
+
     blocos: tuple[Bloco, ...] = (
         Titulo(titulo),
         Paragrafo(f"De: {extra.responsavel} <{extra.email}>", "esquerda"),
-        Paragrafo(f"Assunto: garantia p/ processo {c.numero_processo}", "esquerda"),
+        Paragrafo(assunto, "esquerda"),
         Espaco(),
         Paragrafo(
-            "Prezados, solicitamos cotação de garantia no valor de "
-            f"{formatar_moeda(c.valor_garantia, separador_milhar=False)} para o processo "
-            f"acima, que tramita no {c.tribunal}. Seguem os dados:",
+            f"Prezados, solicitamos cotação de garantia {trecho_valor} {ref_proc}, "
+            f"{trecho_trib}. Seguem os dados:",
             "esquerda",
         ),
         Tabela(tuple(campos_embaralhados), grade=False),
@@ -368,7 +621,8 @@ def layout_fora_de_ordem(proposta: Proposta, extra: DadosComplementares, fake: F
         Paragrafo("Att.,", "esquerda"),
         Paragrafo(extra.responsavel, "esquerda"),
     )
-    return Documento(layout="fora_de_ordem", titulo=titulo, fonte="monoespacada", blocos=blocos)
+    doc = Documento(layout="fora_de_ordem", titulo=titulo, fonte="monoespacada", blocos=blocos)
+    return aplicar_ruido_documento(doc, proposta, fake) if e.ruido else doc
 
 
 LAYOUTS: dict[str, Layout] = {

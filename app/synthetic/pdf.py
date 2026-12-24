@@ -51,9 +51,14 @@ def _estilos(fonte: Fonte) -> dict[str, ParagraphStyle]:
     }
 
 
+def _html(texto: str) -> str:
+    """Escapa XML para o Paragraph do reportlab preservando quebras de linha."""
+    return escape(texto).replace("\n", "<br/>")
+
+
 def _tabela(bloco: Tabela, estilos: dict[str, ParagraphStyle]) -> Table:
     dados = [
-        [Paragraph(escape(rotulo), estilos["rotulo"]), Paragraph(escape(valor), estilos["celula"])]
+        [Paragraph(_html(rotulo), estilos["rotulo"]), Paragraph(_html(valor), estilos["celula"])]
         for rotulo, valor in bloco.linhas
     ]
     tabela = Table(dados, colWidths=[LARGURA_ROTULO, LARGURA_UTIL - LARGURA_ROTULO])
@@ -77,16 +82,16 @@ def _flowables(documento: Documento) -> list[Flowable]:
     for bloco in documento.blocos:
         match bloco:
             case Titulo(texto=texto):
-                itens.append(Paragraph(escape(texto), estilos["titulo"]))
+                itens.append(Paragraph(_html(texto), estilos["titulo"]))
             case Secao(texto=texto):
-                itens.append(Paragraph(escape(texto), estilos["secao"]))
+                itens.append(Paragraph(_html(texto), estilos["secao"]))
             case Paragrafo(texto=texto, alinhamento=alinhamento):
                 estilo = ParagraphStyle(
                     f"paragrafo_{alinhamento}",
                     parent=estilos["paragrafo"],
                     alignment=ALINHAMENTOS[alinhamento],
                 )
-                itens.append(Paragraph(escape(texto), estilo))
+                itens.append(Paragraph(_html(texto), estilo))
             case Tabela():
                 itens.append(_tabela(bloco, estilos))
             case Espaco(altura=altura):

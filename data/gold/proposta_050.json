@@ -1,10 +1,10 @@
 {
   "tomador_nome": "Santos Ltda. - EPP",
   "tomador_documento": "36.894.055/0001-30",
-  "numero_processo": "7665982-48.2025.8.04.0252",
+  "numero_processo": null,
   "modalidade": "judicial_civel",
   "valor_garantia": "1191937.98",
   "vigencia_inicio": "2026-11-07",
   "vigencia_meses": 12,
-  "tribunal": "TJAM"
+  "tribunal": null
 }

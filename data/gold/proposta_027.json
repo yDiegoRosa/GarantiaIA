@@ -5,6 +5,6 @@
   "modalidade": "deposito_recursal_trabalhista",
   "valor_garantia": "404601.28",
   "vigencia_inicio": "2026-02-17",
-  "vigencia_meses": 60,
+  "vigencia_meses": null,
   "tribunal": "TRT-11"
 }
