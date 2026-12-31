@@ -1,0 +1,7 @@
+modelo,prompt,tomador_nome,tomador_documento,numero_processo,modalidade,valor_garantia,vigencia_inicio,vigencia_meses,tribunal
+gemini-3.5-flash-lite,v1,0.96,1.0,1.0,1.0,1.0,0.96,0.98,1.0
+gemini-3.5-flash-lite,v2,1.0,1.0,1.0,1.0,1.0,1.0,0.96,1.0
+gemini-3.5-flash-lite,v3,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0
+gemini-3.1-flash-lite,v1,0.98,1.0,1.0,1.0,1.0,0.98,0.96,1.0
+gemini-3.1-flash-lite,v2,0.98,1.0,1.0,1.0,1.0,1.0,0.94,1.0
+gemini-3.1-flash-lite,v3,0.96,1.0,1.0,1.0,1.0,1.0,1.0,1.0

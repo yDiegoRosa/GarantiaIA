@@ -27,16 +27,17 @@ class Settings(BaseSettings):
     gemini_api_key: str = Field(default="", repr=False)
 
     # Configuração de LLM e Prompt
-    llm_provider: LLMProvider = "anthropic"
+    llm_provider: LLMProvider = "gemini"
     llm_model: str = ""
     llm_temperature: float = Field(default=0.0, ge=0.0, le=2.0)
     llm_timeout_seconds: int = Field(default=60, gt=0)
-    prompt_version: str = "v1"
+    prompt_version: str = "v3"
 
     # API e Interface Web
     api_host: str = "0.0.0.0"
     api_port: int = Field(default=8000, ge=1, le=65535)
     api_base_url: str = "http://localhost:8000"
+    max_upload_mb: int = Field(default=5, gt=0)
     log_level: LogLevel = "INFO"
 
     # Caminhos de configuração e persistência local

@@ -122,5 +122,3 @@ def test_fabrica() -> None:
 
     with pytest.raises(LLMConfigError, match="OPENAI_API_KEY"):
         criar_cliente(Settings(_env_file=None, llm_provider="openai"))
-    with pytest.raises(LLMConfigError, match="ainda não implementado"):
-        criar_cliente(Settings(_env_file=None, llm_provider="anthropic"))

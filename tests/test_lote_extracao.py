@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from app.extraction.lote import ARQUIVO_ERROS, ARQUIVO_RESULTADOS, executar_lote
-from app.llm.base import LLMError
+from app.llm.base import LLMConfigError, LLMError
 from app.schemas import Proposta
 from tests.fake_llm import JSON_INVALIDO, ClienteFalso
 
@@ -54,3 +54,21 @@ def test_interrompe_apos_falhas_seguidas_preservando_o_que_rodou(tmp_path: Path)
         executar_lote(_pdfs(10), cliente, "v1", tmp_path, DIR_GOLD)
 
     assert len(_registros(tmp_path)) == 3
+
+
+def test_retomar_aproveita_o_que_foi_respondido_e_refaz_as_falhas(tmp_path: Path) -> None:
+    gabaritos = [
+        Proposta.model_validate_json((DIR_GOLD / f"{pdf.stem}.json").read_text("utf-8"))
+        for pdf in _pdfs(3)
+    ]
+    respostas = [g.model_dump_json() for g in gabaritos]
+    primeira = ClienteFalso(respostas[0], LLMError("fora do ar"), LLMConfigError("cota do dia"))
+    with pytest.raises(LLMConfigError):
+        executar_lote(_pdfs(3), primeira, "v1", tmp_path, DIR_GOLD)
+
+    segunda = ClienteFalso(*respostas[1:])
+    resumo = executar_lote(_pdfs(3), segunda, "v1", tmp_path, DIR_GOLD, retomar=True)
+
+    assert len(segunda.chamadas) == 2  # o documento 1 não foi reenviado
+    assert (resumo.processados, resumo.com_erro, resumo.com_divergencia) == (3, 0, 0)
+    assert sorted(r["id"] for r in _registros(tmp_path)) == [pdf.stem for pdf in _pdfs(3)]

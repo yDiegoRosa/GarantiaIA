@@ -30,9 +30,9 @@ def test_default_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     _clear_env(monkeypatch)
     cfg = Settings(_env_file=None)
 
-    assert cfg.llm_provider == "anthropic"
+    assert cfg.llm_provider == "gemini"
     assert cfg.llm_model == ""
-    assert cfg.prompt_version == "v1"
+    assert cfg.prompt_version == "v3"
     assert cfg.llm_temperature == 0.0
     assert cfg.log_level == "INFO"
 

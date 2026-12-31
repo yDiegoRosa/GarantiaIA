@@ -1,0 +1,6 @@
+# Taxas anuais FICTÍCIAS por modalidade (0.03 = 3% ao ano).
+# Servem apenas para demonstrar o fluxo e não representam preços de mercado.
+taxas_anuais:
+  deposito_recursal_trabalhista: 0.030
+  judicial_tributario: 0.020
+  judicial_civel: 0.025

@@ -11,7 +11,7 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
 
 CNPJ_MASK_RE = re.compile(r"^\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}$")
 CNJ_MASK_RE = re.compile(r"^\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}$")
@@ -34,7 +34,14 @@ def _somente_digitos(texto: str) -> str:
     return re.sub(r"\D", "", texto)
 
 
-ValorMonetario = Annotated[Decimal, Field(gt=0, max_digits=15, decimal_places=2)]
+def _com_centavos(valor: Decimal) -> Decimal:
+    return valor.quantize(Decimal("0.01"))
+
+
+ValorMonetario = Annotated[
+    Decimal, Field(gt=0, max_digits=15, decimal_places=2), AfterValidator(_com_centavos)
+]
+TaxaAnual = Annotated[Decimal, Field(gt=0, lt=1)]
 
 
 class Proposta(BaseModel):
@@ -185,3 +192,34 @@ class ResultadoExtracao(BaseModel):
     tipo_erro: Literal["resposta_invalida", "falha_llm"] | None = None
     respostas_brutas: list[str] = Field(default_factory=list)
     meta: MetaExecucao
+
+
+class RespostaExtracao(BaseModel):
+    """Resposta de ``POST /extrair``."""
+
+    campos: Proposta
+    pendencias: list[str] = Field(description="Campos `null`, para preenchimento humano.")
+    meta: MetaExecucao
+
+
+class SolicitacaoCotacao(Proposta):
+    """Campos de uma proposta em que os três usados na cotação são obrigatórios."""
+
+    modalidade: Modalidade = Field(description="Modalidade do seguro garantia judicial.")
+    valor_garantia: ValorMonetario = Field(
+        description="Valor da garantia em reais.", examples=["150000.00"]
+    )
+    vigencia_meses: int = Field(
+        ge=1, le=120, description="Prazo de vigência em meses.", examples=[12]
+    )
+
+
+class Cotacao(BaseModel):
+    """Cotação ilustrativa, calculada com taxas fictícias."""
+
+    premio: Decimal
+    taxa_anual: Decimal
+    modalidade: Modalidade
+    valor_garantia: Decimal
+    vigencia_meses: int
+    aviso: str = "Cotação ilustrativa, com taxas fictícias. Não use para precificar seguros."
