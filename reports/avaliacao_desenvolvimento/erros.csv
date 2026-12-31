@@ -1,0 +1,18 @@
+modelo,prompt,documento,campo,gabarito,extraido
+gemini-3.5-flash-lite,v1,proposta_011,tomador_nome,da Conceição S/A,Tomador da Conceição S/A
+gemini-3.5-flash-lite,v1,proposta_021,vigencia_inicio,,2025-07-03
+gemini-3.5-flash-lite,v1,proposta_025,vigencia_inicio,,2026-01-30
+gemini-3.5-flash-lite,v1,proposta_033,vigencia_meses,12,
+gemini-3.5-flash-lite,v1,proposta_047,tomador_nome,da Paz Macedo e Filhos Ltda. - EPP,Paz Macedo e Filhos Ltda. - EPP
+gemini-3.5-flash-lite,v2,proposta_012,vigencia_meses,12,
+gemini-3.5-flash-lite,v2,proposta_030,vigencia_meses,48,
+gemini-3.1-flash-lite,v1,proposta_011,tomador_nome,da Conceição S/A,Tomador da Conceição S/A
+gemini-3.1-flash-lite,v1,proposta_015,vigencia_meses,12,
+gemini-3.1-flash-lite,v1,proposta_021,vigencia_inicio,,2025-07-03
+gemini-3.1-flash-lite,v1,proposta_030,vigencia_meses,48,
+gemini-3.1-flash-lite,v2,proposta_006,vigencia_meses,12,
+gemini-3.1-flash-lite,v2,proposta_012,vigencia_meses,12,
+gemini-3.1-flash-lite,v2,proposta_019,tomador_nome,da Mota Ltda.,Mota Ltda.
+gemini-3.1-flash-lite,v2,proposta_030,vigencia_meses,48,
+gemini-3.1-flash-lite,v3,proposta_007,tomador_nome,,em atualização cadastral
+gemini-3.1-flash-lite,v3,proposta_019,tomador_nome,da Mota Ltda.,Mota Ltda.

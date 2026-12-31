@@ -1,0 +1,2 @@
+# PDFs sem bytes nulos passam por texto, e a troca de LF por CRLF os corrompe
+*.pdf binary

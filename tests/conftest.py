@@ -11,6 +11,8 @@ HOSTS_LOCAIS = ("127.0.0.1", "::1", "localhost")
 def sem_chaves_reais(monkeypatch: pytest.MonkeyPatch) -> None:
     for chave in (
         "ANTHROPIC_API_KEY",
+        "ANTHROPIC_AUTH_TOKEN",
+        "ANTHROPIC_BASE_URL",
         "OPENAI_API_KEY",
         "OPENAI_BASE_URL",
         "GEMINI_API_KEY",

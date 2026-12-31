@@ -77,8 +77,8 @@ Campos ausentes ou ambíguos devem voltar como `null` e entrar na lista de pend�
 - **API:** FastAPI + Uvicorn
 - **Validação e schemas:** Pydantic
 - **LLMs:** Claude, OpenAI e Gemini, com uma camada de abstração para trocar de provedor por configuração
-- **Leitura de PDF:** `pypdf` ou `pdfplumber`
-- **Interface:** Streamlit (ou Gradio)
+- **Leitura de PDF:** `pdfplumber`
+- **Interface:** Streamlit
 - **Avaliação:** scripts em Python, `pandas` para as tabelas
 - **Qualidade:** `pytest`, `ruff`
 - **Versionamento:** Git/GitHub
@@ -92,13 +92,15 @@ garantia-ia/
 │   ├── core/               # configuração, logging
 │   ├── llm/                # clientes por provedor + interface comum
 │   ├── extraction/         # pipeline de extração e validação
+│   ├── evaluation/         # comparação com o gabarito, métricas e relatório
 │   ├── pricing/            # regra de cotação ilustrativa
 │   └── schemas.py          # modelos Pydantic
-├── ui/                     # interface web
+├── ui/                     # interface web (Streamlit), que consome a API
 ├── prompts/                # prompts versionados (v1, v2, v3...)
 ├── data/
 │   ├── synthetic/          # propostas sintéticas (PDF/texto)
-│   └── gold/               # gabarito (JSON) de cada documento
+│   ├── gold/               # gabarito (JSON) de cada documento
+│   └── holdout/            # segundo conjunto, só para confirmar os resultados
 ├── scripts/
 │   ├── generate_synthetic.py   # gera propostas e gabaritos
 │   └── evaluate.py             # compara modelos e prompts
@@ -136,9 +138,9 @@ cp .env.example .env
 ANTHROPIC_API_KEY=
 OPENAI_API_KEY=
 GEMINI_API_KEY=
-LLM_PROVIDER=gemini           # gemini | openai (anthropic ainda não implementado)
+LLM_PROVIDER=gemini           # gemini | anthropic | openai
 LLM_MODEL=                    # nome do modelo escolhido
-PROMPT_VERSION=v1
+PROMPT_VERSION=v3
 ```
 
 > Nunca faça commit do `.env`. Ele já está no `.gitignore`.
@@ -157,7 +159,13 @@ O provedor padrão é o **Gemini** (`gemini-3.5-flash-lite`), que tem nível gra
 
 > No nível gratuito, o Google usa o conteúdo enviado para melhorar seus produtos. Envie apenas os documentos sintéticos, **nunca propostas reais**.
 
-Também há um cliente **OpenAI** (`gpt-6-luna`, chamadas cobradas): defina `OPENAI_API_KEY` e use `--provider openai`.
+Para trocar de provedor, preencha a chave dele e mude `LLM_PROVIDER` (ou use `--provider`). O resto do código não muda. As chamadas à Anthropic e à OpenAI são **cobradas**.
+
+| Provedor | Modelo padrão | Chave |
+|---|---|---|
+| `gemini` | `gemini-3.5-flash-lite` | `GEMINI_API_KEY` |
+| `anthropic` | `claude-haiku-5-5` | `ANTHROPIC_API_KEY` |
+| `openai` | `gpt-6-luna` | `OPENAI_API_KEY` |
 
 ```bash
 # um documento: imprime campos, pendências e meta (modelo, prompt, latência, tokens)
@@ -181,9 +189,13 @@ Documentação interativa em `http://localhost:8000/docs`.
 
 ### 6. Subir a interface
 
+Com a API no ar, em outro terminal:
+
 ```bash
 streamlit run ui/app.py
 ```
+
+A tela segue três passos: enviar a proposta, conferir e corrigir os campos (com modelo, versão do prompt e latência à vista) e calcular a cotação. Se um campo for editado depois, a cotação antiga some até ser recalculada. O endereço da API vem de `API_BASE_URL`.
 
 ### 7. Rodar os testes
 
@@ -219,7 +231,7 @@ curl -X POST http://localhost:8000/extrair \
   "pendencias": [],
   "meta": {
     "modelo": "…",
-    "prompt_versao": "v1",
+    "prompt_versao": "v3",
     "latencia_ms": 0
   }
 }
@@ -268,45 +280,81 @@ As taxas ficam em `config/pricing.yaml` e são **fictícias**. O objetivo do pro
 
 Cada versão do prompt fica em `prompts/` e tem um registro do que mudou e do efeito medido.
 
-| Versão | Mudança | Efeito observado |
-|---|---|---|
-| v1 | Instrução básica + schema JSON + regra "usar `null` se não houver o dado" | _a preencher_ |
-| v2 | Exemplos (few-shot) | _a preencher_ |
-| v3 | Normalização de datas e valores no próprio prompt | _a preencher_ |
+| Versão | Mudança | Documentos 100% corretos | Campos inventados |
+|---|---|---|---|
+| v1 | Instrução básica + schema JSON + regra "usar `null` se não houver o dado" | 94% / 94% | 15,4% / 7,7% |
+| v2 | Exemplos (few-shot) + regra explícita de quando usar `null` | 92% / 92% | 0% / 0% |
+| v3 | v2 + normalização de datas, valores e prazos | **98% / 98%** | 0% / 0% |
+
+Valores de `gemini-3.5-flash-lite` / `gemini-3.1-flash-lite` nos 50 documentos de confirmação.
+
+- **v2:** acabou com as datas inventadas, mas os modelos passaram a devolver `null` também quando bastava calcular o prazo pelas datas de início e fim. Esse erro subiu de 4 para 9 casos (somando os dois conjuntos), e o acerto por documento não melhorou.
+- **v3:** explicou que converter um dado escrito no documento não é inventar, e o erro de prazo caiu para zero.
+
+A versão em uso é definida por `PROMPT_VERSION`.
 
 ## Avaliação
 
 ### Metodologia
 
-- **Conjunto:** N propostas sintéticas com gabarito (`data/gold/`).
-- **Comparação:** cada combinação de modelo e versão de prompt processa o mesmo conjunto, com a mesma temperatura e a mesma semente quando o provedor permitir.
+- **Conjuntos:** dois grupos de 50 propostas sintéticas com gabarito, sem documentos em comum.
+  - **Desenvolvimento** (`data/synthetic`, semente 42): os prompts v2 e v3 foram escritos a partir dos erros do v1 nele.
+  - **Confirmação** (`data/holdout`, semente 2027): usado só depois de os prompts estarem prontos. **É dele que saem os resultados abaixo.**
+- **Comparação:** cada combinação de modelo e versão de prompt processa o mesmo conjunto. A temperatura não é enviada ao Gemini, porque os modelos atuais a ignoram; por isso o resultado varia um pouco entre rodadas.
 - **Métricas:**
   - **Acerto por campo:** o valor extraído é igual ao do gabarito (comparação normalizada para datas, valores e documentos).
   - **Acerto por documento:** todos os campos corretos.
-  - **JSON válido:** percentual de respostas que passam na validação do Pydantic.
+  - **JSON válido:** percentual de respostas que passam na validação do Pydantic, contando as repetições.
   - **Taxa de alucinação:** campo preenchido quando o gabarito é `null`.
   - **Latência:** mediana e percentil 95.
-  - **Custo por documento:** calculado a partir dos tokens usados.
+  - **Custo por documento:** calculado a partir dos tokens usados e do preço do nível pago em `config/models.yaml`. No nível gratuito nada é cobrado.
 
 Para reproduzir:
 
 ```bash
+# conjunto de desenvolvimento
 python scripts/evaluate.py --models config/models.yaml --prompts v1 v2 v3
+
+# conjunto de confirmação
+python scripts/evaluate.py --models config/models.yaml --prompts v1 v2 v3 \
+  --pdfs data/holdout/synthetic --gold data/holdout/gold
 ```
 
-O relatório é salvo em `reports/`.
+O comando grava em `reports/` as métricas em CSV e Markdown, o acerto por campo e a lista de erros. No nível gratuito, cada conjunto (300 chamadas) levou de 15 a 20 minutos. Se a cota acabar no meio, repita com `--out` apontando para a mesma pasta: só o que falta é executado.
+
+Os modelos pagos ficam em `config/models.yaml` com `ativo: false`, para que o comando não gere cobrança sem querer.
 
 ### Resultados
 
-> Preencher com os números medidos. Não publicar valores estimados.
+Medidos em 30/12/2026 nos 50 documentos de confirmação ([relatório completo](reports/avaliacao_holdout/relatorio.md)):
 
-| Modelo | Prompt | Acerto por campo | Acerto por documento | JSON válido | Alucinação | Latência (p50) | Custo / doc |
+| Modelo | Prompt | Acerto por campo | Acerto por documento | JSON válido | Alucinação | Latência (p50 / p95) | Custo / doc (US$) |
 |---|---|---|---|---|---|---|---|
-| _modelo A_ | v3 | — | — | — | — | — | — |
-| _modelo B_ | v3 | — | — | — | — | — | — |
-| _modelo C_ | v3 | — | — | — | — | — | — |
+| gemini-3.5-flash-lite | v1 | 99,2% | 94,0% | 98,0% | 15,4% | 1,4 s / 31,7 s | 0,00070 |
+| gemini-3.5-flash-lite | v2 | 99,0% | 92,0% | 100,0% | 0,0% | 1,1 s / 21,7 s | 0,00091 |
+| gemini-3.5-flash-lite | v3 | 99,8% | 98,0% | 100,0% | 0,0% | 1,0 s / 36,7 s | 0,00102 |
+| gemini-3.1-flash-lite | v1 | 99,2% | 94,0% | 100,0% | 7,7% | 0,9 s / 8,4 s | 0,00048 |
+| gemini-3.1-flash-lite | v2 | 99,0% | 92,0% | 100,0% | 0,0% | 1,6 s / 13,4 s | 0,00067 |
+| gemini-3.1-flash-lite | v3 | 99,8% | 98,0% | 98,0% | 0,0% | 0,9 s / 5,8 s | 0,00077 |
 
-**Principais aprendizados:** _a preencher depois da avaliação (por exemplo: quais campos mais erram, qual prompt reduziu mais os erros, qual modelo tem melhor custo-benefício)._
+No conjunto de desenvolvimento, o v3 chegou a 100% (3.5) e 96% (3.1) dos documentos ([relatório](reports/avaliacao_desenvolvimento/relatorio.md)).
+
+**Principais aprendizados**
+
+- **O v3 foi o melhor prompt nos dois modelos:** os documentos com erro caíram de 3 para 1 em cada um.
+- **Mais regras não significam mais acerto.** O v2 eliminou os campos inventados, mas errou mais prazos, e o total de campos errados quase não mudou (de 15 para 14, somando os dois conjuntos).
+- **Os dois modelos empataram em acerto,** e o `gemini-3.1-flash-lite` custou 24% menos por documento com o v3.
+- **O prompt melhor custa mais:** os exemplos e regras do v3 aumentaram o custo por documento em 44% (3.5) e 59% (3.1) em relação ao v1.
+- **O prazo e o nome do tomador concentram os erros** (24 de 33, somando os dois conjuntos). CNPJ, modalidade, valor e tribunal não erraram nenhuma vez.
+- **O erro mais perigoso é o que parece certo:** em um documento, o ano do processo mudou de 2025 para 2020 e passou pela validação. É por isso que a conferência humana continua no fluxo.
+
+A [análise de erros](reports/analise_erros.md) traz os casos e as hipóteses.
+
+**Como ler estes números**
+
+- A amostra é pequena: 1 documento vale 2 pontos percentuais, e a taxa de alucinação usa só 13 campos `null`. Diferenças de 1 ou 2 documentos podem ser acaso.
+- O p95 da latência reflete o congestionamento do nível gratuito no dia do teste, não só a velocidade do modelo.
+- Só modelos Gemini foram medidos. Os clientes da Anthropic e da OpenAI estão implementados e testados com respostas simuladas, mas ainda não rodaram com chamadas reais.
 
 ## Uso responsável de dados e de IA
 
@@ -328,8 +376,8 @@ O relatório é salvo em `reports/`.
 - [x] Gerador de propostas sintéticas com gabarito
 - [x] Extração com saída estruturada e validação
 - [x] API FastAPI (`/extrair`, `/cotar`)
-- [ ] Interface web
-- [ ] Script de avaliação e relatório comparativo
+- [x] Interface web
+- [x] Script de avaliação e relatório comparativo
 - [ ] Deploy e demonstração em vídeo/GIF
 - [ ] **Extra:** perguntas e respostas sobre condições gerais de seguro com RAG (embeddings), citando o trecho usado
 - [ ] **Extra:** agente simples com *tool calling*, em que o modelo decide quando chamar a função de cotação

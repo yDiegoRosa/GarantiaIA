@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     llm_model: str = ""
     llm_temperature: float = Field(default=0.0, ge=0.0, le=2.0)
     llm_timeout_seconds: int = Field(default=60, gt=0)
-    prompt_version: str = "v1"
+    prompt_version: str = "v3"
 
     # API e Interface Web
     api_host: str = "0.0.0.0"
