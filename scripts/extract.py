@@ -1,10 +1,10 @@
 """Extrai os campos de propostas em PDF usando o LLM configurado.
 
-As chamadas ao provedor são reais e cobradas.
+As chamadas ao provedor são reais: gastam a cota gratuita ou são cobradas.
 
 Exemplos:
-    python scripts/extract.py data/synthetic/proposta_001.pdf --provider openai
-    python scripts/extract.py --todos --provider openai
+    python scripts/extract.py data/synthetic/proposta_001.pdf
+    python scripts/extract.py --todos
 """
 
 import argparse

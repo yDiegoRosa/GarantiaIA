@@ -28,7 +28,7 @@ class LLMError(Exception):
 
 
 class LLMConfigError(LLMError):
-    """Erro de configuração (chave, modelo ou provedor): repetir não resolve."""
+    """Erro que atinge todas as chamadas (chave, modelo, cota diária): repetir não resolve."""
 
 
 class LLMClient(ABC):

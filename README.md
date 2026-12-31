@@ -136,7 +136,7 @@ cp .env.example .env
 ANTHROPIC_API_KEY=
 OPENAI_API_KEY=
 GEMINI_API_KEY=
-LLM_PROVIDER=anthropic        # anthropic | openai | gemini
+LLM_PROVIDER=gemini           # gemini | openai (anthropic ainda não implementado)
 LLM_MODEL=                    # nome do modelo escolhido
 PROMPT_VERSION=v1
 ```
@@ -153,14 +153,18 @@ Cria as propostas em `data/synthetic/` e o gabarito de cada uma em `data/gold/`.
 
 ### 4. Rodar a extração
 
-Por enquanto só o provedor **OpenAI** está implementado (modelo padrão: `gpt-6-luna`). Defina `OPENAI_API_KEY` e `LLM_PROVIDER=openai` no `.env`, ou passe `--provider openai`. **As chamadas são reais e cobradas.**
+O provedor padrão é o **Gemini** (`gemini-3.5-flash-lite`), que tem nível gratuito. Crie a chave em [aistudio.google.com/apikey](https://aistudio.google.com/apikey) e preencha `GEMINI_API_KEY` no `.env`. Quando o limite por minuto é atingido, o cliente espera o tempo indicado pela API e continua sozinho.
+
+> No nível gratuito, o Google usa o conteúdo enviado para melhorar seus produtos. Envie apenas os documentos sintéticos, **nunca propostas reais**.
+
+Também há um cliente **OpenAI** (`gpt-6-luna`, chamadas cobradas): defina `OPENAI_API_KEY` e use `--provider openai`.
 
 ```bash
 # um documento: imprime campos, pendências e meta (modelo, prompt, latência, tokens)
-python scripts/extract.py data/synthetic/proposta_001.pdf --provider openai
+python scripts/extract.py data/synthetic/proposta_001.pdf
 
 # os 50 documentos (baseline)
-python scripts/extract.py --todos --provider openai
+python scripts/extract.py --todos
 ```
 
 A rodada completa cria uma pasta em `reports/` com `resultados.jsonl` (um resultado por linha, com a resposta bruta do modelo e o gabarito) e `erros.md` (campos que divergem do gabarito, para conferência manual).

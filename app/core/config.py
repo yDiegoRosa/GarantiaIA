@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     gemini_api_key: str = Field(default="", repr=False)
 
     # Configuração de LLM e Prompt
-    llm_provider: LLMProvider = "anthropic"
+    llm_provider: LLMProvider = "gemini"
     llm_model: str = ""
     llm_temperature: float = Field(default=0.0, ge=0.0, le=2.0)
     llm_timeout_seconds: int = Field(default=60, gt=0)
