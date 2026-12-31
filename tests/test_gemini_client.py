@@ -96,7 +96,7 @@ def test_limite_por_minuto_espera_e_continua(limite: httpx2.Response, espera: fl
 def test_limite_que_nao_cede_vira_erro() -> None:
     cliente, _, esperas = _cliente(_erro(429, "cota"))
 
-    with pytest.raises(LLMError, match="persistiu"):
+    with pytest.raises(LLMError, match="Limite por minuto"):
         cliente.completar("json", "texto")
 
     assert len(esperas) == MAX_ESPERAS_LIMITE

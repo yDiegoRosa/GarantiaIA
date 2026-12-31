@@ -5,7 +5,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from app.extraction.pdf import ErroLeituraPDF, extrair_texto
+from app.extraction.pdf import ErroLeitura, extrair_texto
 from app.extraction.pipeline import extrair_proposta
 from app.llm.base import LLMClient, LLMError
 from app.schemas import Proposta
@@ -62,7 +62,7 @@ def executar_lote(
             resultado = None
             try:
                 texto = extrair_texto(pdf)
-            except ErroLeituraPDF as exc:
+            except ErroLeitura as exc:
                 registro |= {"campos": None, "erro": str(exc), "tipo_erro": "leitura_pdf"}
             else:
                 resultado = extrair_proposta(texto, cliente, prompt_versao)

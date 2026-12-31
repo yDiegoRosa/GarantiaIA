@@ -201,7 +201,7 @@ Os testes usam um LLM simulado e não fazem chamadas reais.
 | `POST` | `/extrair` | Recebe uma proposta e devolve os campos extraídos e validados |
 | `POST` | `/cotar` | Recebe os campos validados e devolve a cotação ilustrativa |
 
-Exemplo (valores ilustrativos):
+Exemplo de extração (PDF ou `.txt`; resposta resumida, valores ilustrativos):
 
 ```bash
 curl -X POST http://localhost:8000/extrair \
@@ -213,7 +213,7 @@ curl -X POST http://localhost:8000/extrair \
   "campos": {
     "tomador_nome": "Empresa Exemplo Ltda.",
     "modalidade": "deposito_recursal_trabalhista",
-    "valor_garantia": 150000.00,
+    "valor_garantia": "150000.00",
     "vigencia_meses": 12
   },
   "pendencias": [],
@@ -224,6 +224,35 @@ curl -X POST http://localhost:8000/extrair \
   }
 }
 ```
+
+O bloco `campos` pode ser enviado direto para a cotação, depois da conferência humana:
+
+```bash
+curl -X POST http://localhost:8000/cotar \
+  -H "Content-Type: application/json" \
+  -d '{"modalidade": "deposito_recursal_trabalhista", "valor_garantia": "150000.00", "vigencia_meses": 12}'
+```
+
+```json
+{
+  "premio": "4500.00",
+  "taxa_anual": "0.03",
+  "modalidade": "deposito_recursal_trabalhista",
+  "valor_garantia": "150000.00",
+  "vigencia_meses": 12,
+  "aviso": "Cotação ilustrativa, com taxas fictícias. Não use para precificar seguros."
+}
+```
+
+Os valores em dinheiro vão como texto para não perder precisão. Erros trazem a explicação em `detail`:
+
+| Código | Quando |
+|---|---|
+| `413` | Arquivo acima de `MAX_UPLOAD_MB` (padrão: 5 MB) ou texto acima de 50 mil caracteres |
+| `415` | O arquivo não é PDF nem texto |
+| `422` | Arquivo vazio, PDF ilegível ou sem texto, ou dados inválidos em `/cotar` |
+| `502` | O provedor de LLM falhou, atingiu o limite por minuto ou não devolveu dados válidos |
+| `503` | Provedor de LLM sem chave, sem cota diária ou mal configurado |
 
 ## Cotação (ilustrativa)
 
@@ -296,9 +325,9 @@ O relatório é salvo em `reports/`.
 
 ## Roadmap
 
-- [ ] Gerador de propostas sintéticas com gabarito
-- [ ] Extração com saída estruturada e validação
-- [ ] API FastAPI (`/extrair`, `/cotar`)
+- [x] Gerador de propostas sintéticas com gabarito
+- [x] Extração com saída estruturada e validação
+- [x] API FastAPI (`/extrair`, `/cotar`)
 - [ ] Interface web
 - [ ] Script de avaliação e relatório comparativo
 - [ ] Deploy e demonstração em vídeo/GIF

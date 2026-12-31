@@ -40,6 +40,7 @@ class GeminiClient(LLMClient):
         api_key: str = "",
         modelo: str = "",
         timeout: float = 60,
+        max_esperas: int = MAX_ESPERAS_LIMITE,
         client: genai.Client | None = None,
         dormir: Callable[[float], None] = time.sleep,
     ) -> None:
@@ -62,6 +63,7 @@ class GeminiClient(LLMClient):
             )
         self._client = client
         self._dormir = dormir
+        self._max_esperas = max_esperas
         self.modelo = modelo or MODELO_PADRAO
 
     def completar(self, prompt: str, texto: str) -> RespostaLLM:
@@ -81,8 +83,8 @@ class GeminiClient(LLMClient):
                 if exc.status_code != 429:
                     raise self._traduzir(exc) from exc
                 espera = self._espera_do_limite(exc)
-                if esperas >= MAX_ESPERAS_LIMITE:
-                    raise LLMError(f"Limite de uso do Gemini persistiu: {exc}") from exc
+                if esperas >= self._max_esperas:
+                    raise LLMError(f"Limite por minuto do Gemini atingido: {exc}") from exc
                 esperas += 1
                 logger.warning("Limite por minuto do Gemini atingido; aguardando %.0f s", espera)
                 self._dormir(espera)

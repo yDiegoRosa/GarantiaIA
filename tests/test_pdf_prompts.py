@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from reportlab.pdfgen.canvas import Canvas
 
-from app.extraction.pdf import ErroLeituraPDF, extrair_texto
+from app.extraction.pdf import ErroLeitura, extrair_texto
 from app.extraction.prompts import ErroPrompt, carregar_prompt
 from app.schemas import Modalidade, Proposta
 
@@ -22,7 +22,7 @@ def test_todos_os_pdfs_sinteticos_tem_texto() -> None:
 
 
 def test_pdf_inexistente(tmp_path: Path) -> None:
-    with pytest.raises(ErroLeituraPDF, match="não encontrado"):
+    with pytest.raises(ErroLeitura, match="não encontrado"):
         extrair_texto(tmp_path / "nao_existe.pdf")
 
 
@@ -30,7 +30,7 @@ def test_pdf_corrompido(tmp_path: Path) -> None:
     arquivo = tmp_path / "quebrado.pdf"
     arquivo.write_bytes(b"isto nao e um pdf")
 
-    with pytest.raises(ErroLeituraPDF, match="ilegível"):
+    with pytest.raises(ErroLeitura, match="ilegível"):
         extrair_texto(arquivo)
 
 
@@ -40,7 +40,7 @@ def test_pdf_sem_texto(tmp_path: Path) -> None:
     canvas.showPage()
     canvas.save()
 
-    with pytest.raises(ErroLeituraPDF, match="sem texto"):
+    with pytest.raises(ErroLeitura, match="sem texto"):
         extrair_texto(arquivo)
 
 

@@ -76,7 +76,7 @@ def test_normaliza_formatos_alternativos() -> None:
     assert proposta.tomador_documento == "00.000.000/0001-00"
     assert proposta.numero_processo == "0000000-00.2025.5.01.0000"
     assert proposta.modalidade is Modalidade.JUDICIAL_TRIBUTARIO
-    assert proposta.valor_garantia == Decimal("2500.5")
+    assert str(proposta.valor_garantia) == "2500.50"
     assert proposta.tribunal == "TJSP"
 
 

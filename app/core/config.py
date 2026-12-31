@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     api_host: str = "0.0.0.0"
     api_port: int = Field(default=8000, ge=1, le=65535)
     api_base_url: str = "http://localhost:8000"
+    max_upload_mb: int = Field(default=5, gt=0)
     log_level: LogLevel = "INFO"
 
     # Caminhos de configuração e persistência local

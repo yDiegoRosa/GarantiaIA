@@ -20,7 +20,7 @@ if str(RAIZ) not in sys.path:
 
 from app.core.config import Settings  # noqa: E402
 from app.extraction.lote import ARQUIVO_ERROS, ARQUIVO_RESULTADOS, executar_lote  # noqa: E402
-from app.extraction.pdf import ErroLeituraPDF, extrair_texto  # noqa: E402
+from app.extraction.pdf import ErroLeitura, extrair_texto  # noqa: E402
 from app.extraction.pipeline import extrair_proposta  # noqa: E402
 from app.extraction.prompts import ErroPrompt, carregar_prompt  # noqa: E402
 from app.llm import LLMError, criar_cliente  # noqa: E402
@@ -78,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
             DIR_GOLD,
             ao_processar=lambda doc, situacao: print(f"  {doc}: {situacao}", flush=True),
         )
-    except (LLMError, ErroPrompt, ErroLeituraPDF, ValidationError) as exc:
+    except (LLMError, ErroPrompt, ErroLeitura, ValidationError) as exc:
         print(f"Erro: {exc}", file=sys.stderr)
         return 2
 
