@@ -12,9 +12,11 @@ from enum import StrEnum
 from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
+from pydantic_core import PydanticCustomError
 
 CNPJ_MASK_RE = re.compile(r"^\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}$")
 CNJ_MASK_RE = re.compile(r"^\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}$")
+ERRO_DIGITO_PROCESSO = "digito_verificador_processo"
 
 
 class Modalidade(StrEnum):
@@ -32,6 +34,15 @@ def _sem_acentos(texto: str) -> str:
 
 def _somente_digitos(texto: str) -> str:
     return re.sub(r"\D", "", texto)
+
+
+def cnj_valido(numero: str) -> bool:
+    """Confere o dígito verificador de um número CNJ (módulo 97)."""
+    digitos = _somente_digitos(numero)
+    if len(digitos) != 20:
+        return False
+    sequencial, dv, resto = digitos[:7], digitos[7:9], digitos[9:]
+    return int(sequencial + resto + dv) % 97 == 1
 
 
 def _com_centavos(valor: Decimal) -> Decimal:
@@ -68,7 +79,7 @@ class Proposta(BaseModel):
     numero_processo: str | None = Field(
         default=None,
         description="Número do processo no padrão CNJ (NNNNNNN-DD.AAAA.J.TR.OOOO).",
-        examples=["0000000-00.2025.5.01.0000"],
+        examples=["0000000-74.2025.5.01.0000"],
     )
     modalidade: Modalidade | None = Field(
         default=None,
@@ -125,7 +136,10 @@ class Proposta(BaseModel):
     @field_validator("numero_processo", mode="before")
     @classmethod
     def normalizar_processo(cls, value: object) -> object:
-        """Aceita número CNJ com ou sem máscara e devolve sempre mascarado."""
+        """Aceita número CNJ com ou sem máscara e devolve sempre mascarado.
+
+        O dígito verificador pega números com formato certo, mas com algum dígito trocado.
+        """
         if not isinstance(value, str):
             return value
         valor = value.strip()
@@ -133,6 +147,11 @@ class Proposta(BaseModel):
         if len(digitos) != 20 or not (valor.isdigit() or CNJ_MASK_RE.match(valor)):
             raise ValueError(
                 "Número do processo deve seguir o padrão CNJ NNNNNNN-DD.AAAA.J.TR.OOOO"
+            )
+        if not cnj_valido(digitos):
+            raise PydanticCustomError(
+                ERRO_DIGITO_PROCESSO,
+                "O dígito verificador do processo não confere; algum número está errado",
             )
         return (
             f"{digitos[:7]}-{digitos[7:9]}.{digitos[9:13]}."

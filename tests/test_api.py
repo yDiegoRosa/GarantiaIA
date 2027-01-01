@@ -158,6 +158,11 @@ def test_falha_do_llm_nao_expoe_detalhes(
             '"tomador_documento": "123"}',
             "tomador_documento",
         ),
+        (
+            '{"modalidade": "judicial_civel", "valor_garantia": 1, "vigencia_meses": 12, '
+            '"numero_processo": "0000000-74.2020.5.01.0000"}',
+            "numero_processo",
+        ),
     ],
 )
 def test_cotar_rejeita_dados_invalidos(corpo: str, campo: str) -> None:

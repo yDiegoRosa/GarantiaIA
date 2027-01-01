@@ -7,7 +7,7 @@ from app.llm.base import LLMClient, RespostaLLM
 CAMPOS_VALIDOS = {
     "tomador_nome": "Empresa Exemplo Ltda.",
     "tomador_documento": "00.000.000/0001-00",
-    "numero_processo": "0000000-00.2025.5.01.0000",
+    "numero_processo": "0000000-74.2025.5.01.0000",
     "modalidade": "deposito_recursal_trabalhista",
     "valor_garantia": 150000.00,
     "vigencia_inicio": "2026-01-15",

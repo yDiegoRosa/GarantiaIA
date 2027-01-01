@@ -62,7 +62,7 @@ Proposta (PDF/texto)
 |---|---|---|
 | `tomador_nome` | texto | Empresa Exemplo Ltda. |
 | `tomador_documento` | CNPJ (fictício) | 00.000.000/0001-00 |
-| `numero_processo` | texto (formato CNJ) | 0000000-00.2025.5.01.0000 |
+| `numero_processo` | texto (formato CNJ) | 0000000-74.2025.5.01.0000 |
 | `modalidade` | enumeração | depósito recursal trabalhista, judicial tributário, judicial cível |
 | `valor_garantia` | decimal (R$) | 150000.00 |
 | `vigencia_inicio` | data | 2026-01-15 |
@@ -178,6 +178,8 @@ python scripts/extract.py --todos
 A rodada completa cria uma pasta em `reports/` com `resultados.jsonl` (um resultado por linha, com a resposta bruta do modelo e o gabarito) e `erros.md` (campos que divergem do gabarito, para conferência manual).
 
 Respostas que não passam na validação são repetidas até 3 vezes; se continuarem inválidas, o documento sai com `erro` preenchido e todos os campos como pendência.
+
+A validação confere o **dígito verificador** do número do processo (padrão CNJ), o que pega números com formato certo e algum dígito trocado. Se esse for o único problema depois das 3 tentativas, só o processo vira pendência e os outros campos são mantidos.
 
 ### 5. Subir a API
 
@@ -346,7 +348,7 @@ No conjunto de desenvolvimento, o v3 chegou a 100% (3.5) e 96% (3.1) dos documen
 - **Os dois modelos empataram em acerto,** e o `gemini-3.1-flash-lite` custou 24% menos por documento com o v3.
 - **O prompt melhor custa mais:** os exemplos e regras do v3 aumentaram o custo por documento em 44% (3.5) e 59% (3.1) em relação ao v1.
 - **O prazo e o nome do tomador concentram os erros** (24 de 33, somando os dois conjuntos). CNPJ, modalidade, valor e tribunal não erraram nenhuma vez.
-- **O erro mais perigoso é o que parece certo:** em um documento, o ano do processo mudou de 2025 para 2020 e passou pela validação. É por isso que a conferência humana continua no fluxo.
+- **O erro mais perigoso é o que parece certo:** em um documento, o ano do processo mudou de 2025 para 2020 e passou pela validação de formato. Por causa disso, o sistema passou a conferir o dígito verificador do processo (os números da tabela são de antes dessa mudança). Nomes e datas não têm essa proteção, e por isso a conferência humana continua no fluxo.
 
 A [análise de erros](reports/analise_erros.md) traz os casos e as hipóteses.
 

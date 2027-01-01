@@ -106,7 +106,7 @@ def mostrar_extracao(extracao: dict) -> None:
     st.subheader("2. Confira os dados")
     if extracao["pendencias"]:
         st.warning(
-            "Não encontrado no documento, preencha se souber: "
+            "Não encontrado ou não confirmado no documento, preencha se souber: "
             + ", ".join(ROTULOS[campo] for campo in extracao["pendencias"])
         )
     else:

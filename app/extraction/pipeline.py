@@ -1,5 +1,6 @@
 """Extração: texto -> prompt versionado -> LLM -> JSON validado com Pydantic."""
 
+import json
 import re
 
 from pydantic import ValidationError
@@ -7,17 +8,32 @@ from tenacity import Retrying, retry_if_exception_type, stop_after_attempt
 
 from app.extraction.prompts import carregar_prompt
 from app.llm.base import LLMClient, LLMConfigError, LLMError, RespostaLLM
-from app.schemas import MetaExecucao, Proposta, ResultadoExtracao
+from app.schemas import ERRO_DIGITO_PROCESSO, MetaExecucao, Proposta, ResultadoExtracao
 
 MAX_TENTATIVAS_PADRAO = 3
 
 
-def interpretar_resposta(texto: str) -> Proposta:
-    """Valida o JSON do modelo. Aceita cercas de código em volta, nada além disso."""
+def _sem_cerca(texto: str) -> str:
     limpo = texto.strip()
     if limpo.startswith("```") and limpo.endswith("```"):
         limpo = re.sub(r"^[A-Za-z]*", "", limpo[3:-3])
-    return Proposta.model_validate_json(limpo)
+    return limpo
+
+
+def interpretar_resposta(texto: str) -> Proposta:
+    """Valida o JSON do modelo. Aceita cercas de código em volta, nada além disso."""
+    return Proposta.model_validate_json(_sem_cerca(texto))
+
+
+def _sem_processo(texto: str, exc: ValidationError) -> Proposta | None:
+    """Aproveita os outros campos quando o único problema é o dígito do processo.
+
+    O número pode estar errado no próprio documento, e aí repetir não resolve.
+    """
+    if any(erro["type"] != ERRO_DIGITO_PROCESSO for erro in exc.errors()):
+        return None
+    dados = json.loads(_sem_cerca(texto))
+    return Proposta.model_validate_json(json.dumps({**dados, "numero_processo": None}))
 
 
 def _resumir_erros(exc: ValidationError) -> str:
@@ -36,6 +52,7 @@ def extrair_proposta(
 
     Resposta inválida é repetida até ``max_tentativas``; se continuar inválida, ou se a
     chamada falhar, o resultado volta com ``erro`` preenchido em vez de levantar exceção.
+    Se só o dígito verificador do processo continuar errado, o processo vira pendência.
     Só ``LLMConfigError`` e ``ErroPrompt`` são propagados, pois afetam todos os documentos.
     """
     prompt = carregar_prompt(prompt_versao)
@@ -56,8 +73,10 @@ def extrair_proposta(
     try:
         campos = repetidor(tentar)
     except ValidationError as exc:
-        tipo_erro = "resposta_invalida"
-        erro = f"Resposta inválida após {len(respostas)} tentativa(s): {_resumir_erros(exc)}"
+        campos = _sem_processo(respostas[-1].texto, exc)
+        if campos is None:
+            tipo_erro = "resposta_invalida"
+            erro = f"Resposta inválida após {len(respostas)} tentativa(s): {_resumir_erros(exc)}"
     except LLMConfigError:
         raise
     except LLMError as exc:
