@@ -1,0 +1,19 @@
+# Avaliação comparativa
+
+50 documentos por combinação de modelo e prompt.
+
+## Métricas
+
+| Modelo                | Prompt   | Acerto por campo   | Acerto por documento   | JSON válido   | Alucinação   | Latência p50 / p95   | Custo / doc (US$)   |
+|:----------------------|:---------|:-------------------|:-----------------------|:--------------|:-------------|:---------------------|:--------------------|
+| gemini-3.5-flash-lite | v3       | 99,8%              | 98,0%                  | 100,0%        | 0,0%         | 2,1 s / 33,6 s       | 0,00102             |
+| gemini-3.1-flash-lite | v3       | 99,8%              | 98,0%                  | 98,0%         | 0,0%         | 0,9 s / 1,3 s        | 0,00077             |
+
+O custo usa o preço do nível pago de `config/models.yaml`.
+
+## Acerto por campo
+
+| modelo                | prompt   | tomador_nome   | tomador_documento   | numero_processo   | modalidade   | valor_garantia   | vigencia_inicio   | vigencia_meses   | tribunal   |
+|:----------------------|:---------|:---------------|:--------------------|:------------------|:-------------|:-----------------|:------------------|:-----------------|:-----------|
+| gemini-3.5-flash-lite | v3       | 98,0%          | 100,0%              | 100,0%            | 100,0%       | 100,0%           | 100,0%            | 100,0%           | 100,0%     |
+| gemini-3.1-flash-lite | v3       | 98,0%          | 100,0%              | 100,0%            | 100,0%       | 100,0%           | 100,0%            | 100,0%           | 100,0%     |

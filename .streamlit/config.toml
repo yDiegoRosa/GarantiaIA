@@ -1,0 +1,9 @@
+[client]
+# O erro completo fica só no log do servidor, para não expor detalhes a quem acessa o link
+showErrorDetails = "none"
+
+[server]
+maxUploadSize = 5
+
+[browser]
+gatherUsageStats = false

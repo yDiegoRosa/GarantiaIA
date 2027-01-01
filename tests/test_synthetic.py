@@ -5,13 +5,12 @@ from datetime import date
 
 import pytest
 
-from app.schemas import Modalidade, Proposta
+from app.schemas import Modalidade, Proposta, cnj_valido
 from app.synthetic.generator import (
     _SUFIXO_JURIDICO_RE,
     FAIXAS_VALOR,
     VIGENCIAS_MESES,
     GeradorSintetico,
-    cnj_valido,
     cnpj_valido,
     formatar_cnj,
     gerar_proposta,

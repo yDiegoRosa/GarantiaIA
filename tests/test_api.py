@@ -53,7 +53,7 @@ def test_extrai_pdf_e_cota_com_os_campos_devolvidos(preparar: Preparar) -> None:
 
     assert extracao.status_code == 200
     corpo = extracao.json()
-    assert set(corpo) == {"campos", "pendencias", "meta"}
+    assert set(corpo) == {"campos", "pendencias", "ocr", "meta"}
     assert corpo["campos"]["tomador_nome"] == CAMPOS_VALIDOS["tomador_nome"]
     assert corpo["pendencias"] == []
     assert corpo["meta"]["modelo"] == "modelo-falso"
@@ -125,7 +125,7 @@ def test_extrair_sem_arquivo(preparar: Preparar) -> None:
     [
         (JSON_INVALIDO, 502, "não devolveu dados válidos"),
         (LLMError("segredo interno"), 502, "Aguarde um minuto"),
-        (LLMConfigError("segredo interno"), 503, "Extração indisponível"),
+        (LLMConfigError("segredo interno"), 503, "Serviço de IA indisponível"),
     ],
 )
 def test_falha_do_llm_nao_expoe_detalhes(
@@ -157,6 +157,11 @@ def test_falha_do_llm_nao_expoe_detalhes(
             '{"modalidade": "judicial_civel", "valor_garantia": 1, "vigencia_meses": 12, '
             '"tomador_documento": "123"}',
             "tomador_documento",
+        ),
+        (
+            '{"modalidade": "judicial_civel", "valor_garantia": 1, "vigencia_meses": 12, '
+            '"numero_processo": "0000000-74.2020.5.01.0000"}',
+            "numero_processo",
         ),
     ],
 )

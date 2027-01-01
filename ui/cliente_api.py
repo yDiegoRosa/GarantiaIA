@@ -1,8 +1,13 @@
-"""Chamadas da interface à API do GarantiaIA (``API_BASE_URL``)."""
+"""Chamadas da interface à API do GarantiaIA.
+
+O endereço vem de ``API_BASE_URL``. Com o valor ``embutida``, a API sobe neste processo.
+"""
 
 import httpx2
 
 from app.core.config import get_settings
+from ui.api_embutida import iniciar_api
+from ui.componentes import Documento
 
 # A extração pode levar até três chamadas ao LLM
 TIMEOUT_S = 200
@@ -13,7 +18,10 @@ class ErroAPI(Exception):
 
 
 def abrir_cliente() -> httpx2.Client:
-    return httpx2.Client(base_url=get_settings().api_base_url, timeout=TIMEOUT_S)
+    endereco = get_settings().api_base_url
+    if endereco.strip().lower() == "embutida":
+        endereco = iniciar_api()
+    return httpx2.Client(base_url=endereco, timeout=TIMEOUT_S)
 
 
 def _mensagem_de_erro(resposta: httpx2.Response) -> str:
@@ -48,6 +56,17 @@ def _postar(rota: str, **conteudo) -> dict:
 def extrair(nome: str, conteudo: bytes) -> dict:
     """``POST /extrair``: devolve ``campos``, ``pendencias`` e ``meta``."""
     return _postar("/extrair", files={"arquivo": (nome, conteudo)})
+
+
+def pedir_ao_agente(pedido: str, documento: Documento | None) -> dict:
+    """``POST /agente``: devolve o texto, os passos, a cotação e ``meta``."""
+    arquivos = {"arquivo": (documento.nome, documento.conteudo)} if documento else None
+    return _postar("/agente", data={"pedido": pedido}, files=arquivos)
+
+
+def perguntar(pergunta: str) -> dict:
+    """``POST /perguntar``: devolve ``encontrou``, ``resposta``, ``citacoes`` e ``meta``."""
+    return _postar("/perguntar", json={"pergunta": pergunta})
 
 
 def cotar(campos: dict) -> dict:

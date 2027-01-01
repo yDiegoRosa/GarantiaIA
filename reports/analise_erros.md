@@ -54,8 +54,16 @@ Houve ainda 1 caso isolado no v3: "razão social em atualização cadastral" foi
 
 Em 3 das 600 extrações a primeira resposta foi recusada pelo Pydantic por formato inválido (dois números de processo e um CNPJ). A repetição automática devolveu o formato certo nas três.
 
+## Correção aplicada: dígito verificador do processo
+
+O padrão CNJ tem dois dígitos de controle, e a validação passou a conferi-los depois destas rodadas. As tabelas acima mostram os resultados **sem** essa regra.
+
+- **Nas 600 extrações gravadas:** a regra recusa a única com número de processo errado (item 4) e aceita as 555 com número certo.
+- **Com o modelo real:** o documento do item 4 foi processado 5 vezes com `gemini-3.1-flash-lite` e o v3. O ano saiu errado em 4 delas. A repetição corrigiu 1, e nas outras 3 o processo virou pendência, com os demais campos mantidos.
+
+Repetir nem sempre resolve, porque o modelo tende a cometer o mesmo erro. O ganho principal é que o número errado não passa mais sem aviso.
+
 ## Próximos passos sugeridos
 
-1. **Conferir o dígito verificador do processo.** O padrão CNJ tem dois dígitos de controle. Validá-los recusaria trocas como a do item 4 e acionaria a repetição.
-2. **Pedir o processo e o CNPJ como estão no documento.** O schema já aceita só dígitos e aplica a máscara em código, sem depender do modelo.
-3. **Incluir um exemplo com "Razão social da ...".** Como estes erros já foram vistos, a melhora deve ser medida em um conjunto novo, com outra semente.
+1. **Pedir o processo e o CNPJ como estão no documento.** O schema já aceita só dígitos e aplica a máscara em código, sem depender do modelo. Isso atacaria a causa do item 4.
+2. **Incluir um exemplo com "Razão social da ...".** Como estes erros já foram vistos, a melhora deve ser medida em um conjunto novo, com outra semente.

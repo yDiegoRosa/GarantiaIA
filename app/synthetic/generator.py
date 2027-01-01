@@ -61,15 +61,6 @@ def formatar_cnj(sequencial: int, ano: int, segmento: int, tribunal: int, origem
     return f"{sequencial:07d}-{dv:02d}.{ano:04d}.{segmento}.{tribunal:02d}.{origem:04d}"
 
 
-def cnj_valido(numero: str) -> bool:
-    """Confere o dígito verificador de um número CNJ."""
-    digitos = re.sub(r"\D", "", numero)
-    if len(digitos) != 20:
-        return False
-    sequencial, dv, resto = digitos[:7], digitos[7:9], digitos[9:]
-    return int(sequencial + resto + dv) % 97 == 1
-
-
 def cnpj_valido(cnpj: str) -> bool:
     """Confere os dígitos verificadores de um CNPJ."""
     digitos = re.sub(r"\D", "", cnpj)

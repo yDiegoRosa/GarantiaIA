@@ -12,9 +12,11 @@ from enum import StrEnum
 from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
+from pydantic_core import PydanticCustomError
 
 CNPJ_MASK_RE = re.compile(r"^\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}$")
 CNJ_MASK_RE = re.compile(r"^\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}$")
+ERRO_DIGITO_PROCESSO = "digito_verificador_processo"
 
 
 class Modalidade(StrEnum):
@@ -32,6 +34,15 @@ def _sem_acentos(texto: str) -> str:
 
 def _somente_digitos(texto: str) -> str:
     return re.sub(r"\D", "", texto)
+
+
+def cnj_valido(numero: str) -> bool:
+    """Confere o dígito verificador de um número CNJ (módulo 97)."""
+    digitos = _somente_digitos(numero)
+    if len(digitos) != 20:
+        return False
+    sequencial, dv, resto = digitos[:7], digitos[7:9], digitos[9:]
+    return int(sequencial + resto + dv) % 97 == 1
 
 
 def _com_centavos(valor: Decimal) -> Decimal:
@@ -68,7 +79,7 @@ class Proposta(BaseModel):
     numero_processo: str | None = Field(
         default=None,
         description="Número do processo no padrão CNJ (NNNNNNN-DD.AAAA.J.TR.OOOO).",
-        examples=["0000000-00.2025.5.01.0000"],
+        examples=["0000000-74.2025.5.01.0000"],
     )
     modalidade: Modalidade | None = Field(
         default=None,
@@ -125,7 +136,10 @@ class Proposta(BaseModel):
     @field_validator("numero_processo", mode="before")
     @classmethod
     def normalizar_processo(cls, value: object) -> object:
-        """Aceita número CNJ com ou sem máscara e devolve sempre mascarado."""
+        """Aceita número CNJ com ou sem máscara e devolve sempre mascarado.
+
+        O dígito verificador pega números com formato certo, mas com algum dígito trocado.
+        """
         if not isinstance(value, str):
             return value
         valor = value.strip()
@@ -133,6 +147,11 @@ class Proposta(BaseModel):
         if len(digitos) != 20 or not (valor.isdigit() or CNJ_MASK_RE.match(valor)):
             raise ValueError(
                 "Número do processo deve seguir o padrão CNJ NNNNNNN-DD.AAAA.J.TR.OOOO"
+            )
+        if not cnj_valido(digitos):
+            raise PydanticCustomError(
+                ERRO_DIGITO_PROCESSO,
+                "O dígito verificador do processo não confere; algum número está errado",
             )
         return (
             f"{digitos[:7]}-{digitos[7:9]}.{digitos[9:13]}."
@@ -171,7 +190,7 @@ class Proposta(BaseModel):
 
 
 class MetaExecucao(BaseModel):
-    """Rastreabilidade de uma extração. Tokens e latência somam todas as tentativas."""
+    """Rastreabilidade de uma execução. Tokens e latência somam todas as tentativas."""
 
     provedor: str
     modelo: str
@@ -199,6 +218,7 @@ class RespostaExtracao(BaseModel):
 
     campos: Proposta
     pendencias: list[str] = Field(description="Campos `null`, para preenchimento humano.")
+    ocr: bool = Field(default=False, description="O texto veio de OCR e pode ter erros de leitura.")
     meta: MetaExecucao
 
 
@@ -223,3 +243,52 @@ class Cotacao(BaseModel):
     valor_garantia: Decimal
     vigencia_meses: int
     aviso: str = "Cotação ilustrativa, com taxas fictícias. Não use para precificar seguros."
+
+
+class PassoAgente(BaseModel):
+    """Uma ferramenta executada a pedido do modelo."""
+
+    ferramenta: str
+    argumentos: dict[str, Any]
+    resultado: dict[str, Any] | None = None
+    erro: str | None = None
+
+
+class RespostaAgente(BaseModel):
+    """Resposta de ``POST /agente``."""
+
+    texto: str
+    passos: list[PassoAgente] = Field(description="Ferramentas usadas, na ordem.")
+    campos: Proposta | None = Field(description="O que foi lido do documento.")
+    cotacao: Cotacao | None
+    fora_do_documento: list[str] = Field(
+        description="Campos da cotação que não vieram do documento, para conferência."
+    )
+    ocr: bool = Field(default=False, description="O texto veio de OCR e pode ter erros de leitura.")
+    meta: MetaExecucao
+
+
+class Citacao(BaseModel):
+    """Parte literal de um documento que sustenta a resposta, já conferida no original."""
+
+    trecho: str
+    documento: str
+    local: str = Field(description="Artigo ou página.")
+    url: str
+    texto: str
+
+
+class SolicitacaoPergunta(BaseModel):
+    """Corpo de ``POST /perguntar``."""
+
+    pergunta: str = Field(min_length=5, max_length=500, examples=["Quem paga o prêmio?"])
+
+
+class RespostaPergunta(BaseModel):
+    """Resposta de ``POST /perguntar``."""
+
+    encontrou: bool = Field(description="Falso quando os documentos não respondem à pergunta.")
+    resposta: str
+    citacoes: list[Citacao]
+    trechos_consultados: list[str] = Field(description="Do mais próximo ao menos próximo.")
+    meta: MetaExecucao

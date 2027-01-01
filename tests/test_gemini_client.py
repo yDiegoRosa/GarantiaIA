@@ -9,6 +9,7 @@ from google.genai.types import HttpOptions, HttpRetryOptions
 
 from app.core.config import Settings
 from app.llm import GeminiClient, LLMConfigError, LLMError, criar_cliente
+from app.llm.base import Ferramenta, ResultadoFerramenta
 from app.llm.gemini_client import ESPERA_PADRAO_S, MAX_ESPERAS_LIMITE
 
 
@@ -143,3 +144,36 @@ def test_fabrica() -> None:
 
     with pytest.raises(LLMConfigError, match="GEMINI_API_KEY"):
         criar_cliente(Settings(_env_file=None))
+
+
+def test_conversa_com_ferramentas_reenvia_o_historico_completo() -> None:
+    passos = [
+        {"type": "thought", "signature": "assinatura"},
+        {"type": "function_call", "id": "c1", "name": "somar", "arguments": {"a": 1, "b": 2}},
+    ]
+    pede = httpx2.Response(200, json={"id": "", "status": "requires_action", "steps": passos})
+    cliente, pedidos, _ = _cliente(pede, _resposta_ok())
+    parametros = {"type": "object", "properties": {"a": {"type": "number"}}}
+    conversa = cliente.iniciar_conversa("regras", [Ferramenta("somar", "Soma.", parametros)])
+
+    turno = conversa.enviar("quanto é 1 + 2?")
+    (chamada,) = turno.chamadas
+    assert (chamada.id, chamada.nome, chamada.argumentos) == ("c1", "somar", {"a": 1, "b": 2})
+
+    final = conversa.devolver([ResultadoFerramenta(chamada, '{"soma": 3}')])
+    assert final.chamadas == () and final.resposta.texto == '{"a": 1}'
+
+    assert pedidos[0]["tools"] == [
+        {"type": "function", "name": "somar", "description": "Soma.", "parameters": parametros}
+    ]
+    usuario = {"type": "user_input", "content": [{"type": "text", "text": "quanto é 1 + 2?"}]}
+    resultado = {
+        "type": "function_result",
+        "call_id": "c1",
+        "name": "somar",
+        "result": '{"soma": 3}',
+        "is_error": False,
+    }
+    # A assinatura do raciocínio precisa voltar intacta, e nada fica guardado no Google
+    assert pedidos[1]["input"] == [usuario, *passos, resultado]
+    assert all(p["store"] is False and p["system_instruction"] == "regras" for p in pedidos)

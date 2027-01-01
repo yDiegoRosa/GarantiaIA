@@ -1,0 +1,6 @@
+modelo,prompt,documento,campo,gabarito,extraido
+gemini-3.5-flash-lite,v3,proposta_003,tomador_nome,da Mota - ME,Mota - ME
+gemini-3.5-flash-lite,v3,proposta_013,vigencia_inicio,2026-07-10,
+gemini-3.5-flash-lite,v3,proposta_038,tomador_nome,Andrade - EI,Andrade - El
+gemini-3.1-flash-lite,v3,proposta_003,tomador_nome,da Mota - ME,Mota - ME
+gemini-3.1-flash-lite,v3,proposta_038,tomador_nome,Andrade - EI,Andrade - El

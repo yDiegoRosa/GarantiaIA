@@ -3,7 +3,7 @@
 import re
 from io import BytesIO
 
-from app.extraction.pdf import ErroLeitura, ler_pdf
+from app.extraction.pdf import ErroLeitura, Leitura, ler_pdf
 
 # Caracteres de controle que não aparecem em texto (tabulação e quebras de linha são aceitas)
 _BINARIO_RE = re.compile(rb"[\x00-\x08\x0e-\x1f]")
@@ -13,7 +13,7 @@ class FormatoNaoSuportado(Exception):
     """O conteúdo não é PDF nem texto."""
 
 
-def ler_documento(conteudo: bytes, nome: str) -> str:
+def ler_documento(conteudo: bytes, nome: str) -> Leitura:
     """Devolve o texto do documento. O tipo vem do conteúdo, não da extensão do arquivo."""
     if not conteudo.strip():
         raise ErroLeitura(f"Arquivo vazio: {nome}")
@@ -24,6 +24,7 @@ def ler_documento(conteudo: bytes, nome: str) -> str:
     if _BINARIO_RE.search(conteudo):
         raise FormatoNaoSuportado(f"Formato não suportado: {nome}. Envie um PDF ou um .txt.")
     try:
-        return conteudo.decode("utf-8-sig").strip()
+        return Leitura(conteudo.decode("utf-8-sig").strip())
     except UnicodeDecodeError:
-        return conteudo.decode("cp1252", errors="replace").strip()  # .txt antigo do Windows
+        # .txt antigo do Windows
+        return Leitura(conteudo.decode("cp1252", errors="replace").strip())

@@ -12,7 +12,7 @@ from app.schemas import Modalidade, Proposta
 EXEMPLO_VALIDO: dict[str, Any] = {
     "tomador_nome": "Empresa Exemplo Ltda.",
     "tomador_documento": "00.000.000/0001-00",
-    "numero_processo": "0000000-00.2025.5.01.0000",
+    "numero_processo": "0000000-74.2025.5.01.0000",
     "modalidade": "deposito_recursal_trabalhista",
     "valor_garantia": 150000.00,
     "vigencia_inicio": "2026-01-15",
@@ -26,7 +26,7 @@ def test_valida_exemplo_correto() -> None:
 
     assert proposta.tomador_nome == "Empresa Exemplo Ltda."
     assert proposta.tomador_documento == "00.000.000/0001-00"
-    assert proposta.numero_processo == "0000000-00.2025.5.01.0000"
+    assert proposta.numero_processo == "0000000-74.2025.5.01.0000"
     assert proposta.modalidade is Modalidade.DEPOSITO_RECURSAL_TRABALHISTA
     assert proposta.valor_garantia == Decimal("150000.00")
     assert proposta.vigencia_inicio == date(2026, 1, 15)
@@ -66,7 +66,7 @@ def test_normaliza_formatos_alternativos() -> None:
     proposta = Proposta.model_validate(
         {
             "tomador_documento": "00000000000100",
-            "numero_processo": "00000000020255010000",
+            "numero_processo": "00000007420255010000",
             "modalidade": "Judicial Tributário",
             "valor_garantia": "2500.5",
             "tribunal": "tjsp",
@@ -74,7 +74,7 @@ def test_normaliza_formatos_alternativos() -> None:
     )
 
     assert proposta.tomador_documento == "00.000.000/0001-00"
-    assert proposta.numero_processo == "0000000-00.2025.5.01.0000"
+    assert proposta.numero_processo == "0000000-74.2025.5.01.0000"
     assert proposta.modalidade is Modalidade.JUDICIAL_TRIBUTARIO
     assert str(proposta.valor_garantia) == "2500.50"
     assert proposta.tribunal == "TJSP"
@@ -87,6 +87,7 @@ def test_normaliza_formatos_alternativos() -> None:
         ("tomador_documento", "12-345-678-0001-90"),
         ("numero_processo", "123456-00.2025.5.01.0000"),
         ("numero_processo", "processo 42"),
+        ("numero_processo", "0000000-74.2020.5.01.0000"),  # ano trocado: o dígito não confere
         ("modalidade", "garantia_contratual"),
         ("valor_garantia", -1000),
         ("valor_garantia", 0),

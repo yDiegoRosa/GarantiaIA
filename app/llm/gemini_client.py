@@ -3,7 +3,8 @@
 import logging
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from typing import Any
 
 from google import genai
 
@@ -11,7 +12,17 @@ from google import genai
 from google.genai._interactions import APIError
 from google.genai.types import HttpOptions, HttpRetryOptions
 
-from app.llm.base import LLMClient, LLMConfigError, LLMError, RespostaLLM
+from app.llm.base import (
+    ChamadaFerramenta,
+    Conversa,
+    Ferramenta,
+    LLMClient,
+    LLMConfigError,
+    LLMError,
+    RespostaLLM,
+    ResultadoFerramenta,
+    Turno,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -67,16 +78,24 @@ class GeminiClient(LLMClient):
         self.modelo = modelo or MODELO_PADRAO
 
     def completar(self, prompt: str, texto: str) -> RespostaLLM:
+        interacao, latencia_ms = self.criar_interacao(
+            system_instruction=prompt,
+            input=texto,
+            response_format={"type": "text", "mime_type": "application/json"},
+        )
+        return self.ler_resposta(interacao, latencia_ms)
+
+    def iniciar_conversa(self, prompt: str, ferramentas: Sequence[Ferramenta]) -> Conversa:
+        return ConversaGemini(self, prompt, ferramentas)
+
+    def criar_interacao(self, **parametros: Any) -> tuple[Any, int]:
+        """Chama a API, esperando o limite por minuto, e devolve a interação e a latência."""
         esperas = 0
         while True:
             inicio = time.perf_counter()
             try:
                 interacao = self._client.interactions.create(
-                    model=self.modelo,
-                    system_instruction=prompt,
-                    input=texto,
-                    response_format={"type": "text", "mime_type": "application/json"},
-                    store=False,
+                    model=self.modelo, store=False, **parametros
                 )
                 break
             except APIError as exc:
@@ -92,6 +111,9 @@ class GeminiClient(LLMClient):
 
         if interacao.status == "failed":
             raise LLMError(f"Gemini devolveu falha: {interacao.errors}")
+        return interacao, latencia_ms
+
+    def ler_resposta(self, interacao: Any, latencia_ms: int) -> RespostaLLM:
         uso = interacao.usage
         return RespostaLLM(
             texto=interacao.output_text or "",
@@ -121,3 +143,57 @@ class GeminiClient(LLMClient):
                 "Pacífico). Seus limites: https://aistudio.google.com/rate-limit"
             ) from exc
         return espera
+
+
+class ConversaGemini(Conversa):
+    """Conversa com ferramentas. O histórico fica aqui, não nos servidores do Google."""
+
+    def __init__(
+        self, cliente: GeminiClient, prompt: str, ferramentas: Sequence[Ferramenta]
+    ) -> None:
+        self._cliente = cliente
+        self._prompt = prompt
+        self._ferramentas = [
+            {
+                "type": "function",
+                "name": f.nome,
+                "description": f.descricao,
+                "parameters": f.parametros,
+            }
+            for f in ferramentas
+        ]
+        self._historico: list[dict[str, Any]] = []
+
+    def enviar(self, texto: str) -> Turno:
+        return self._avancar([{"type": "user_input", "content": [{"type": "text", "text": texto}]}])
+
+    def devolver(self, resultados: Sequence[ResultadoFerramenta]) -> Turno:
+        return self._avancar(
+            [
+                {
+                    "type": "function_result",
+                    "call_id": r.chamada.id,
+                    "name": r.chamada.nome,
+                    "result": r.conteudo,
+                    "is_error": r.erro,
+                }
+                for r in resultados
+            ]
+        )
+
+    def _avancar(self, novos: list[dict[str, Any]]) -> Turno:
+        self._historico += novos
+        interacao, latencia_ms = self._cliente.criar_interacao(
+            system_instruction=self._prompt, input=self._historico, tools=self._ferramentas
+        )
+        passos = interacao.steps or []
+        # Os passos voltam inteiros: a assinatura do raciocínio é exigida no turno seguinte
+        self._historico += [p.model_dump(mode="json", exclude_none=True) for p in passos]
+        return Turno(
+            resposta=self._cliente.ler_resposta(interacao, latencia_ms),
+            chamadas=tuple(
+                ChamadaFerramenta(id=p.id, nome=p.name, argumentos=p.arguments or {})
+                for p in passos
+                if p.type == "function_call"
+            ),
+        )
