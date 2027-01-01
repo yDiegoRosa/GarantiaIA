@@ -8,12 +8,14 @@ from tenacity import Retrying, retry_if_exception_type, stop_after_attempt
 
 from app.extraction.prompts import carregar_prompt
 from app.llm.base import LLMClient, LLMConfigError, LLMError, RespostaLLM
-from app.schemas import ERRO_DIGITO_PROCESSO, MetaExecucao, Proposta, ResultadoExtracao
+from app.llm.uso import somar_uso
+from app.schemas import ERRO_DIGITO_PROCESSO, Proposta, ResultadoExtracao
 
 MAX_TENTATIVAS_PADRAO = 3
 
 
-def _sem_cerca(texto: str) -> str:
+def sem_cerca(texto: str) -> str:
+    """Tira a cerca de código que alguns modelos põem em volta do JSON."""
     limpo = texto.strip()
     if limpo.startswith("```") and limpo.endswith("```"):
         limpo = re.sub(r"^[A-Za-z]*", "", limpo[3:-3])
@@ -22,7 +24,7 @@ def _sem_cerca(texto: str) -> str:
 
 def interpretar_resposta(texto: str) -> Proposta:
     """Valida o JSON do modelo. Aceita cercas de código em volta, nada além disso."""
-    return Proposta.model_validate_json(_sem_cerca(texto))
+    return Proposta.model_validate_json(sem_cerca(texto))
 
 
 def _sem_processo(texto: str, exc: ValidationError) -> Proposta | None:
@@ -32,11 +34,12 @@ def _sem_processo(texto: str, exc: ValidationError) -> Proposta | None:
     """
     if any(erro["type"] != ERRO_DIGITO_PROCESSO for erro in exc.errors()):
         return None
-    dados = json.loads(_sem_cerca(texto))
+    dados = json.loads(sem_cerca(texto))
     return Proposta.model_validate_json(json.dumps({**dados, "numero_processo": None}))
 
 
-def _resumir_erros(exc: ValidationError) -> str:
+def resumir_erros(exc: ValidationError) -> str:
+    """Uma linha com o campo e o motivo de cada erro."""
     return "; ".join(
         f"{'.'.join(map(str, erro['loc'])) or 'json'}: {erro['msg']}" for erro in exc.errors()[:5]
     )
@@ -76,24 +79,13 @@ def extrair_proposta(
         campos = _sem_processo(respostas[-1].texto, exc)
         if campos is None:
             tipo_erro = "resposta_invalida"
-            erro = f"Resposta inválida após {len(respostas)} tentativa(s): {_resumir_erros(exc)}"
+            erro = f"Resposta inválida após {len(respostas)} tentativa(s): {resumir_erros(exc)}"
     except LLMConfigError:
         raise
     except LLMError as exc:
         tipo_erro = "falha_llm"
         erro = f"Falha na chamada ao LLM: {exc}"
 
-    ultima = respostas[-1] if respostas else None
-    meta = MetaExecucao(
-        provedor=cliente.provedor,
-        modelo=ultima.modelo if ultima else cliente.modelo,
-        prompt_versao=prompt_versao,
-        latencia_ms=sum(r.latencia_ms for r in respostas),
-        tokens_entrada=sum(r.tokens_entrada for r in respostas),
-        tokens_saida=sum(r.tokens_saida for r in respostas),
-        tentativas=len(respostas),
-        parametros=ultima.parametros if ultima else {},
-    )
     return ResultadoExtracao(
         campos=campos,
         # Sem extração válida, todos os campos precisam de preenchimento humano
@@ -101,5 +93,5 @@ def extrair_proposta(
         erro=erro,
         tipo_erro=tipo_erro,
         respostas_brutas=[r.texto for r in respostas],
-        meta=meta,
+        meta=somar_uso(cliente, respostas, prompt_versao),
     )

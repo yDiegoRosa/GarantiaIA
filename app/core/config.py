@@ -38,12 +38,16 @@ class Settings(BaseSettings):
     api_port: int = Field(default=8000, ge=1, le=65535)
     api_base_url: str = "http://localhost:8000"
     max_upload_mb: int = Field(default=5, gt=0)
+    limite_usos_dia: int = Field(default=0, ge=0)
     log_level: LogLevel = "INFO"
 
     # Caminhos de configuração e persistência local
     pricing_config_path: Path = Path("config/pricing.yaml")
     models_config_path: Path = Path("config/models.yaml")
-    chroma_persist_dir: Path = Path(".chroma")
+
+    # OCR: vazio procura o Tesseract no PATH e na pasta padrão do Windows
+    tesseract_cmd: str = ""
+    tessdata_dir: Path = Path(".tessdata")
 
     @field_validator("llm_provider", mode="before")
     @classmethod

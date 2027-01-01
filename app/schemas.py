@@ -190,7 +190,7 @@ class Proposta(BaseModel):
 
 
 class MetaExecucao(BaseModel):
-    """Rastreabilidade de uma extração. Tokens e latência somam todas as tentativas."""
+    """Rastreabilidade de uma execução. Tokens e latência somam todas as tentativas."""
 
     provedor: str
     modelo: str
@@ -218,6 +218,7 @@ class RespostaExtracao(BaseModel):
 
     campos: Proposta
     pendencias: list[str] = Field(description="Campos `null`, para preenchimento humano.")
+    ocr: bool = Field(default=False, description="O texto veio de OCR e pode ter erros de leitura.")
     meta: MetaExecucao
 
 
@@ -242,3 +243,52 @@ class Cotacao(BaseModel):
     valor_garantia: Decimal
     vigencia_meses: int
     aviso: str = "Cotação ilustrativa, com taxas fictícias. Não use para precificar seguros."
+
+
+class PassoAgente(BaseModel):
+    """Uma ferramenta executada a pedido do modelo."""
+
+    ferramenta: str
+    argumentos: dict[str, Any]
+    resultado: dict[str, Any] | None = None
+    erro: str | None = None
+
+
+class RespostaAgente(BaseModel):
+    """Resposta de ``POST /agente``."""
+
+    texto: str
+    passos: list[PassoAgente] = Field(description="Ferramentas usadas, na ordem.")
+    campos: Proposta | None = Field(description="O que foi lido do documento.")
+    cotacao: Cotacao | None
+    fora_do_documento: list[str] = Field(
+        description="Campos da cotação que não vieram do documento, para conferência."
+    )
+    ocr: bool = Field(default=False, description="O texto veio de OCR e pode ter erros de leitura.")
+    meta: MetaExecucao
+
+
+class Citacao(BaseModel):
+    """Parte literal de um documento que sustenta a resposta, já conferida no original."""
+
+    trecho: str
+    documento: str
+    local: str = Field(description="Artigo ou página.")
+    url: str
+    texto: str
+
+
+class SolicitacaoPergunta(BaseModel):
+    """Corpo de ``POST /perguntar``."""
+
+    pergunta: str = Field(min_length=5, max_length=500, examples=["Quem paga o prêmio?"])
+
+
+class RespostaPergunta(BaseModel):
+    """Resposta de ``POST /perguntar``."""
+
+    encontrou: bool = Field(description="Falso quando os documentos não respondem à pergunta.")
+    resposta: str
+    citacoes: list[Citacao]
+    trechos_consultados: list[str] = Field(description="Do mais próximo ao menos próximo.")
+    meta: MetaExecucao

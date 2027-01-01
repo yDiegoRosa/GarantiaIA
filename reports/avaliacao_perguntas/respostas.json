@@ -1,0 +1,266 @@
+[
+  {
+    "id": "P01",
+    "pergunta": "Quem é responsável por pagar o prêmio do Seguro Garantia?",
+    "esperado": "O tomador.",
+    "encontrou": true,
+    "resposta": "No seguro garantia, o responsável pelo pagamento do prêmio é o tomador.",
+    "citacoes": [
+      {
+        "trecho": "susep_manual_2023:26",
+        "documento": "Manual de Seguro Garantia da SUSEP (2023)",
+        "local": "p. 26",
+        "url": "https://www.gov.br/susep/pt-br/arquivos/manual-seguro-garantia.pdf",
+        "texto": "No seguro garantia, o responsável pelo pagamento do prêmio do seguro é o tomador41."
+      }
+    ],
+    "trechos_consultados": [
+      "susep_manual_2023:26",
+      "susep_manual_2023:10",
+      "susep_manual_2023:6",
+      "susep_manual_2023:17",
+      "susep_manual_2023:11",
+      "susep_manual_2023:43"
+    ],
+    "tentativas": 1,
+    "busca": true,
+    "citacao": true,
+    "acertou": true
+  },
+  {
+    "id": "P02",
+    "pergunta": "Se a empresa atrasar o pagamento do prêmio, o segurado perde a cobertura?",
+    "esperado": "Não. A apólice continua em vigor mesmo sem o pagamento do prêmio nas datas combinadas.",
+    "encontrou": true,
+    "resposta": "Não, o segurado não perde a cobertura. A apólice de seguro garantia permanece em vigor e continua cobrindo o risco mesmo quando o tomador não paga o prêmio nas datas convencionadas.",
+    "citacoes": [
+      {
+        "trecho": "susep_662_2022:16",
+        "documento": "Circular SUSEP nº 662/2022",
+        "local": "art. 16",
+        "url": "https://ufsj.edu.br/portal2-repositorio/File/proad/circular%20SUSEP%20662-2022.pdf",
+        "texto": "A apólice continuará em vigor mesmo quando o tomador não houver pago o prêmio nas datas convencionadas."
+      }
+    ],
+    "trechos_consultados": [
+      "susep_manual_2023:26",
+      "susep_662_2022:16",
+      "susep_manual_2023:40",
+      "susep_manual_2023:20",
+      "susep_manual_2023:43",
+      "susep_manual_2023:19"
+    ],
+    "tentativas": 1,
+    "busca": true,
+    "citacao": true,
+    "acertou": true
+  },
+  {
+    "id": "P03",
+    "pergunta": "Com que antecedência a seguradora precisa avisar que a apólice está para vencer?",
+    "esperado": "No mínimo 90 dias antes do término da vigência.",
+    "encontrou": true,
+    "resposta": "A seguradora deve comunicar ao segurado e ao tomador sobre a proximidade do término de vigência da apólice com antecedência mínima de 90 dias.",
+    "citacoes": [
+      {
+        "trecho": "susep_662_2022:9",
+        "documento": "Circular SUSEP nº 662/2022",
+        "local": "art. 9",
+        "url": "https://ufsj.edu.br/portal2-repositorio/File/proad/circular%20SUSEP%20662-2022.pdf",
+        "texto": "comunicar ao segurado e ao tomador a proximidade do término de vigência da apólice, com antecedência mínima de 90 (noventa) dias antes desta data."
+      }
+    ],
+    "trechos_consultados": [
+      "susep_662_2022:9",
+      "susep_manual_2023:20",
+      "susep_662_2022:8",
+      "susep_662_2022:7",
+      "susep_662_2022:12",
+      "susep_662_2022:10"
+    ],
+    "tentativas": 1,
+    "busca": true,
+    "citacao": true,
+    "acertou": true
+  },
+  {
+    "id": "P04",
+    "pergunta": "Na Justiça do Trabalho, qual é o acréscimo mínimo sobre o valor da condenação no seguro que substitui o depósito recursal?",
+    "esperado": "No mínimo 30%.",
+    "encontrou": true,
+    "resposta": "Na Justiça do Trabalho, o seguro que substitui o depósito recursal exige um acréscimo mínimo de 30% sobre o montante da condenação.",
+    "citacoes": [
+      {
+        "trecho": "tst_ato_1_2019:3",
+        "documento": "Ato Conjunto TST.CSJT.CGJT nº 1/2019 (republicado em 2020)",
+        "local": "art. 3",
+        "url": "https://www.migalhas.com.br/arquivos/2023/12/2A4E4A271CB696_2019_atc0001_tst_csjt_cgjt_rep.pdf",
+        "texto": "II - no seguro garantia para substituição de depósito recursal, o valor segurado inicial deverá ser igual ao montante da condenação, acrescido de, no mínimo 30%, observados os limites estabelecidos pela Lei 8.177 e pela Instrução Normativa 3 do TST;"
+      }
+    ],
+    "trechos_consultados": [
+      "tst_ato_1_2019:3",
+      "tst_ato_1_2019:8",
+      "tst_ato_1_2019:1",
+      "tst_ato_1_2019:10",
+      "tst_ato_1_2019:2",
+      "tst_ato_1_2019:13"
+    ],
+    "tentativas": 1,
+    "busca": true,
+    "citacao": true,
+    "acertou": true
+  },
+  {
+    "id": "P05",
+    "pergunta": "Qual é a vigência mínima da apólice de seguro garantia aceita na Justiça do Trabalho?",
+    "esperado": "3 anos.",
+    "encontrou": true,
+    "resposta": "Na Justiça do Trabalho, a vigência mínima da apólice de seguro garantia é de 3 anos.",
+    "citacoes": [
+      {
+        "trecho": "tst_ato_1_2019:3",
+        "documento": "Ato Conjunto TST.CSJT.CGJT nº 1/2019 (republicado em 2020)",
+        "local": "art. 3",
+        "url": "https://www.migalhas.com.br/arquivos/2023/12/2A4E4A271CB696_2019_atc0001_tst_csjt_cgjt_rep.pdf",
+        "texto": "VII - vigência da apólice de, no mínimo, 3 (três) anos;"
+      }
+    ],
+    "trechos_consultados": [
+      "tst_ato_1_2019:3",
+      "tst_ato_1_2019:4",
+      "tst_ato_1_2019:2",
+      "tst_ato_1_2019:5",
+      "susep_manual_2023:22",
+      "tst_ato_1_2019:10"
+    ],
+    "tentativas": 1,
+    "busca": true,
+    "citacao": true,
+    "acertou": true
+  },
+  {
+    "id": "P06",
+    "pergunta": "Posso usar a mesma apólice para garantir dois processos trabalhistas?",
+    "esperado": "Não. O uso da mesma apólice em mais de um processo leva a multa por litigância de má-fé, entre outras consequências.",
+    "encontrou": true,
+    "resposta": "Na Justiça do Trabalho, o uso da mesma apólice para garantir mais de um processo judicial implica a imposição de multa por litigância de má-fé, além de representação criminal.",
+    "citacoes": [
+      {
+        "trecho": "tst_ato_1_2019:6",
+        "documento": "Ato Conjunto TST.CSJT.CGJT nº 1/2019 (republicado em 2020)",
+        "local": "art. 6",
+        "url": "https://www.migalhas.com.br/arquivos/2023/12/2A4E4A271CB696_2019_atc0001_tst_csjt_cgjt_rep.pdf",
+        "texto": "A utilização da mesma apólice para garantia de mais de um processo judicial ou o uso de apólices falsas ou adulteradas implicará, além das consequências previstas no caput, a imposição de multa pela prática de litigância de má-fé ao reclamado ou ao executado (art. 793-B, incs. II, III e V, da CLT), sem prejuízo da correspondente representação criminal para apuração da possível prática de delito"
+      }
+    ],
+    "trechos_consultados": [
+      "susep_manual_2023:41",
+      "tst_ato_1_2019:6",
+      "tst_ato_1_2019:4",
+      "susep_662_2022:23",
+      "tst_ato_1_2019:2",
+      "tst_ato_1_2019:3"
+    ],
+    "tentativas": 1,
+    "busca": true,
+    "citacao": true,
+    "acertou": false
+  },
+  {
+    "id": "P07",
+    "pergunta": "Configurado o sinistro numa execução trabalhista, em quanto tempo a seguradora tem de pagar?",
+    "esperado": "Em 15 dias.",
+    "encontrou": true,
+    "resposta": "Na Justiça do Trabalho, configurado o sinistro, o magistrado determinará à seguradora o pagamento da dívida executada no prazo de 15 dias.",
+    "citacoes": [
+      {
+        "trecho": "tst_ato_1_2019:11",
+        "documento": "Ato Conjunto TST.CSJT.CGJT nº 1/2019 (republicado em 2020)",
+        "local": "art. 11",
+        "url": "https://www.migalhas.com.br/arquivos/2023/12/2A4E4A271CB696_2019_atc0001_tst_csjt_cgjt_rep.pdf",
+        "texto": "Art. 11. Configurado o sinistro, o magistrado que estiver na direção do processo determinará à seguradora o pagamento da dívida executada, devidamente atualizada, no prazo 15 (quinze) dias, sob pena de contra ela prosseguir a execução nos próprios autos"
+      }
+    ],
+    "trechos_consultados": [
+      "tst_ato_1_2019:11",
+      "tst_ato_1_2019:10",
+      "susep_manual_2023:40",
+      "susep_manual_2023:32",
+      "tst_ato_1_2019:2",
+      "susep_manual_2023:38"
+    ],
+    "tentativas": 1,
+    "busca": true,
+    "citacao": true,
+    "acertou": true
+  },
+  {
+    "id": "P08",
+    "pergunta": "Onde devo apresentar o seguro garantia de um débito já inscrito em dívida ativa da União, mas ainda não ajuizado?",
+    "esperado": "No REGULARIZE, o portal da Procuradoria-Geral da Fazenda Nacional.",
+    "encontrou": true,
+    "resposta": "Para o caso de débitos inscritos em dívida ativa da União que ainda não estejam ajuizados, a oferta e a renovação do seguro garantia devem ser realizadas no REGULARIZE da Procuradoria-Geral da Fazenda Nacional.",
+    "citacoes": [
+      {
+        "trecho": "pgfn_2044_2024:1",
+        "documento": "Portaria PGFN/MF nº 2.044/2024 (arts. 1º e 2º)",
+        "local": "art. 1",
+        "url": "https://www.ibet.com.br/portaria-pgfn-2-044-2024-seguro-garantia-regulamentacao-do-oferecimento-e-aceitacao/",
+        "texto": "II – no REGULARIZE da Procuradoria-Geral da Fazenda Nacional, na forma prevista no art. 11 da Portaria PGFN nº 33, de 8 de fevereiro de 2018, no caso de débitos em vias de serem inscritos em dívida ativa ou, quando já inscritos, se ainda não estiverem ajuizados."
+      }
+    ],
+    "trechos_consultados": [
+      "pgfn_2044_2024:1",
+      "pgfn_2044_2024:2",
+      "tst_ato_1_2019:5",
+      "tst_ato_1_2019:2",
+      "tst_ato_1_2019:1",
+      "tst_ato_1_2019:6"
+    ],
+    "tentativas": 1,
+    "busca": true,
+    "citacao": true,
+    "acertou": true
+  },
+  {
+    "id": "P09",
+    "pergunta": "Qual é a taxa média de prêmio cobrada pelas seguradoras numa garantia judicial cível?",
+    "esperado": null,
+    "encontrou": false,
+    "resposta": "Não encontrei a resposta nos documentos consultados.",
+    "citacoes": [],
+    "trechos_consultados": [
+      "tst_ato_1_2019:3",
+      "susep_manual_2023:18",
+      "susep_manual_2023:26",
+      "tst_ato_1_2019:2",
+      "tst_ato_1_2019:5",
+      "tst_ato_1_2019:12"
+    ],
+    "tentativas": 1,
+    "busca": null,
+    "citacao": null,
+    "acertou": true
+  },
+  {
+    "id": "P10",
+    "pergunta": "Qual é o prazo para apresentar contestação num processo cível?",
+    "esperado": null,
+    "encontrou": false,
+    "resposta": "Não encontrei a resposta nos documentos consultados.",
+    "citacoes": [],
+    "trechos_consultados": [
+      "tst_ato_1_2019:11",
+      "susep_manual_2023:40",
+      "susep_manual_2023:29",
+      "susep_662_2022:20",
+      "tst_ato_1_2019:5",
+      "susep_662_2022:19"
+    ],
+    "tentativas": 1,
+    "busca": null,
+    "citacao": null,
+    "acertou": true
+  }
+]

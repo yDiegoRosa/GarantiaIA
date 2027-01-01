@@ -1,0 +1,72 @@
+[
+  {
+    "id": "P01",
+    "pergunta": "Quem é responsável por pagar o prêmio do Seguro Garantia?",
+    "esperado": "O tomador.",
+    "trechos": ["susep_662_2022:16", "susep_manual_2023:26", "tst_ato_1_2019:2", "pgfn_2044_2024:2"],
+    "termos": [["tomador"]]
+  },
+  {
+    "id": "P02",
+    "pergunta": "Se a empresa atrasar o pagamento do prêmio, o segurado perde a cobertura?",
+    "esperado": "Não. A apólice continua em vigor mesmo sem o pagamento do prêmio nas datas combinadas.",
+    "trechos": ["susep_662_2022:16", "susep_manual_2023:26", "tst_ato_1_2019:3"],
+    "termos": [["não"], ["vigor", "vigência", "válida", "mantida", "manutenção"]]
+  },
+  {
+    "id": "P03",
+    "pergunta": "Com que antecedência a seguradora precisa avisar que a apólice está para vencer?",
+    "esperado": "No mínimo 90 dias antes do término da vigência.",
+    "trechos": ["susep_662_2022:9", "susep_manual_2023:20"],
+    "termos": [["90"]]
+  },
+  {
+    "id": "P04",
+    "pergunta": "Na Justiça do Trabalho, qual é o acréscimo mínimo sobre o valor da condenação no seguro que substitui o depósito recursal?",
+    "esperado": "No mínimo 30%.",
+    "trechos": ["tst_ato_1_2019:3"],
+    "termos": [["30%", "30 %", "trinta por cento"]]
+  },
+  {
+    "id": "P05",
+    "pergunta": "Qual é a vigência mínima da apólice de seguro garantia aceita na Justiça do Trabalho?",
+    "esperado": "3 anos.",
+    "trechos": ["tst_ato_1_2019:3"],
+    "termos": [["3 anos", "3 (três) anos", "três anos"]]
+  },
+  {
+    "id": "P06",
+    "pergunta": "Posso usar a mesma apólice para garantir dois processos trabalhistas?",
+    "esperado": "Não. O uso da mesma apólice em mais de um processo leva a multa por litigância de má-fé, entre outras consequências.",
+    "trechos": ["tst_ato_1_2019:6"],
+    "termos": [["não"], ["multa", "má-fé"]]
+  },
+  {
+    "id": "P07",
+    "pergunta": "Configurado o sinistro numa execução trabalhista, em quanto tempo a seguradora tem de pagar?",
+    "esperado": "Em 15 dias.",
+    "trechos": ["tst_ato_1_2019:11"],
+    "termos": [["15"]]
+  },
+  {
+    "id": "P08",
+    "pergunta": "Onde devo apresentar o seguro garantia de um débito já inscrito em dívida ativa da União, mas ainda não ajuizado?",
+    "esperado": "No REGULARIZE, o portal da Procuradoria-Geral da Fazenda Nacional.",
+    "trechos": ["pgfn_2044_2024:1"],
+    "termos": [["regularize"]]
+  },
+  {
+    "id": "P09",
+    "pergunta": "Qual é a taxa média de prêmio cobrada pelas seguradoras numa garantia judicial cível?",
+    "esperado": null,
+    "trechos": [],
+    "termos": []
+  },
+  {
+    "id": "P10",
+    "pergunta": "Qual é o prazo para apresentar contestação num processo cível?",
+    "esperado": null,
+    "trechos": [],
+    "termos": []
+  }
+]

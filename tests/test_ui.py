@@ -10,7 +10,8 @@ import pytest
 from fastapi.testclient import TestClient
 from streamlit.testing.v1 import AppTest
 
-from app.api.main import app, obter_cliente, obter_taxas
+from app.api.limite import LimiteDiario
+from app.api.main import app, obter_cliente, obter_limite, obter_taxas
 from app.core.config import get_settings
 from app.llm.base import LLMError
 from app.schemas import Modalidade
@@ -127,3 +128,34 @@ def test_trocar_o_arquivo_descarta_o_resultado_anterior(abrir: Callable[..., App
 
     _campo(tela, "button", "Extrair").click().run()
     assert _campo(tela, "text_input", "Tomador").value == "Outra Empresa S.A."
+
+
+def test_proposta_de_exemplo_dispensa_o_upload(abrir: Callable[..., AppTest]) -> None:
+    tela = abrir(JSON_VALIDO)
+    for exemplo in _campo(tela, "selectbox", "Ou use").options:
+        _campo(tela, "selectbox", "Ou use").set_value(exemplo).run()
+        assert not tela.exception and not tela.text_input  # trocar descarta o resultado anterior
+        _campo(tela, "button", "Extrair").click().run()
+        assert _campo(tela, "text_input", "Tomador").value == CAMPOS_VALIDOS["tomador_nome"]
+
+
+def test_api_embutida_atende_sem_outro_processo(
+    abrir: Callable[..., AppTest], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    abrir_cliente = cliente_api.abrir_cliente
+    tela = abrir(JSON_VALIDO)
+    monkeypatch.setattr(cliente_api, "abrir_cliente", abrir_cliente)  # volta ao HTTP de verdade
+    monkeypatch.setattr(get_settings(), "api_base_url", "embutida")
+
+    assert _cotar(_extrair(tela)).metric[0].value == "R$ 4.500,00"
+
+
+def test_limite_diario_vira_mensagem(abrir: Callable[..., AppTest]) -> None:
+    limite = LimiteDiario(1)
+    app.dependency_overrides[obter_limite] = lambda: limite
+    tela = _extrair(abrir(JSON_VALIDO))
+    assert not tela.error
+
+    tela.file_uploader[0].set_value(("outra.txt", b"outra proposta", "text/plain")).run()
+    _campo(tela, "button", "Extrair").click().run()
+    assert "limite diário" in tela.error[0].value

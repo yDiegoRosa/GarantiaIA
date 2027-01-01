@@ -2,7 +2,14 @@
 
 import json
 
-from app.llm.base import LLMClient, RespostaLLM
+from app.llm.base import (
+    ChamadaFerramenta,
+    Conversa,
+    LLMClient,
+    RespostaLLM,
+    ResultadoFerramenta,
+    Turno,
+)
 
 CAMPOS_VALIDOS = {
     "tomador_nome": "Empresa Exemplo Ltda.",
@@ -42,3 +49,46 @@ class ClienteFalso(LLMClient):
             tokens_saida=20,
             latencia_ms=5,
         )
+
+
+def _resposta(texto: str = "") -> RespostaLLM:
+    return RespostaLLM(
+        texto=texto, modelo="modelo-falso", tokens_entrada=10, tokens_saida=2, latencia_ms=1
+    )
+
+
+def pedir(nome: str, **argumentos: object) -> Turno:
+    """Turno em que o modelo pede uma ferramenta."""
+    return Turno(_resposta(), (ChamadaFerramenta(f"id-{nome}", nome, argumentos),))
+
+
+def dizer(texto: str) -> Turno:
+    """Turno final, só com texto."""
+    return Turno(_resposta(texto))
+
+
+class AgenteFalso(ClienteFalso, Conversa):
+    """Segue um roteiro de turnos e registra o que as ferramentas devolveram."""
+
+    def __init__(self, *turnos: Turno | Exception, extracao: str = JSON_VALIDO) -> None:
+        super().__init__(extracao)
+        self._turnos = list(turnos)
+        self.mensagens: list[str] = []
+        self.resultados: list[ResultadoFerramenta] = []
+
+    def iniciar_conversa(self, prompt: str, ferramentas: object) -> Conversa:
+        return self
+
+    def enviar(self, texto: str) -> Turno:
+        self.mensagens.append(texto)
+        return self._proximo()
+
+    def devolver(self, resultados: list[ResultadoFerramenta]) -> Turno:
+        self.resultados += resultados
+        return self._proximo()
+
+    def _proximo(self) -> Turno:
+        turno = self._turnos.pop(0) if len(self._turnos) > 1 else self._turnos[0]
+        if isinstance(turno, Exception):
+            raise turno
+        return turno
